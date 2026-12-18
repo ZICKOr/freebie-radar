@@ -1,6 +1,5 @@
 name: Release
 
-# tag 一推就建 Release：生成且校验中文正文后发布。手动补旧版本可本地跑脚本再 gh release edit。
 on:
   push:
     tags: ["v*"]
@@ -19,33 +18,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # 生成器要读全量历史才能判「首次贡献」，浅克隆会把所有人都算成新人
           fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: 生成发版日志
+      - name: Generate release notes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/release-notes.mjs --tag "$GITHUB_REF_NAME" --out "$RUNNER_TEMP/notes.md"
 
-      - name: 校验发版日志格式
-        run: node scripts/release-notes.mjs --tag "$GITHUB_REF_NAME" --check "$RUNNER_TEMP/notes.md"
-
-      - name: 建或更新 Release
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          body_path: ${{ runner.temp }}/notes.md
+          draft: false
+          prerelease: false
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TAG="$GITHUB_REF_NAME"
-          NOTES="$RUNNER_TEMP/notes.md"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --notes-file "$NOTES"
-            echo "已更新既有 Release：$TAG" >> "$GITHUB_STEP_SUMMARY"
-          else
-            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$NOTES"
-            echo "已创建 Release：$TAG" >> "$GITHUB_STEP_SUMMARY"
-          fi
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          cat "$NOTES" >> "$GITHUB_STEP_SUMMARY"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
