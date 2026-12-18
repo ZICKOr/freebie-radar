@@ -442,7 +442,7 @@ class _TranslationSettingsDialogState extends State<_TranslationSettingsDialog> 
             const SizedBox(height: 16),
             if (_enabled) ...[
               DropdownButtonFormField<String>(
-                value: _targetLanguage,
+                initialValue: _targetLanguage,
                 decoration: const InputDecoration(labelText: 'Target language'),
                 items: _languages.entries.map((e) => DropdownMenuItem(
                   value: e.key,
@@ -452,7 +452,7 @@ class _TranslationSettingsDialogState extends State<_TranslationSettingsDialog> 
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value: _provider,
+                initialValue: _provider,
                 decoration: const InputDecoration(labelText: 'Translation provider'),
                 items: _providers.entries.map((e) => DropdownMenuItem(
                   value: e.key,
