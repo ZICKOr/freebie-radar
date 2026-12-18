@@ -2,6 +2,8 @@
 /// 逐字对应，不做本地改名，免得以后对不上。
 library;
 
+import 'taxonomy_en.dart';
+
 /// 服务端存的是 `Date.toISOString()`（UTC），统一转成本地时区再展示。
 DateTime? parseTime(Object? raw) {
   if (raw is! String || raw.isEmpty) return null;
@@ -238,10 +240,13 @@ class LabeledKey {
   final String key;
   final String label;
 
-  factory LabeledKey.fromJson(Map<String, dynamic> json) => LabeledKey(
-        key: (json['key'] as String?) ?? '',
-        label: (json['label'] as String?) ?? '',
-      );
+  factory LabeledKey.fromJson(Map<String, dynamic> json, Map<String, String> en) {
+    final key = (json['key'] as String?) ?? '';
+    return LabeledKey(
+      key: key,
+      label: englishLabel(key, (json['label'] as String?) ?? '', en),
+    );
+  }
 }
 
 /// 运行时频道配置（`settings.channels`）。`visible` 为假的频道不进 tab，
@@ -263,14 +268,17 @@ class ChannelConfig {
   final bool visible;
   final int order;
 
-  factory ChannelConfig.fromJson(Map<String, dynamic> json) => ChannelConfig(
-        key: (json['key'] as String?) ?? '',
-        label: (json['label'] as String?) ?? '',
+  factory ChannelConfig.fromJson(Map<String, dynamic> json) {
+    final key = (json['key'] as String?) ?? '';
+    return ChannelConfig(
+        key: key,
+        label: englishLabel(key, (json['label'] as String?) ?? '', channelLabelsEn),
         categories: _stringList(json['categories']),
         exclude: _stringList(json['exclude']),
         visible: json['visible'] != false,
         order: (json['order'] as num?)?.toInt() ?? 0,
       );
+  }
 }
 
 /// 站点的词表与频道：分类 / 形态 / 获取方式的中文名只从这里取，
@@ -307,16 +315,16 @@ class Taxonomy {
   String labelOfObtain(String? key) => _labelOf(obtains, key);
 
   factory Taxonomy.fromJson(Map<String, dynamic> json) {
-    List<LabeledKey> labels(Object? raw) {
+    List<LabeledKey> labels(Object? raw, Map<String, String> en) {
       if (raw is! List) return const [];
-      return raw.whereType<Map<String, dynamic>>().map(LabeledKey.fromJson).toList(growable: false);
+      return raw.whereType<Map<String, dynamic>>().map((e) => LabeledKey.fromJson(e, en)).toList(growable: false);
     }
 
     final channelsRaw = json['channels'];
     return Taxonomy(
-      categories: labels(json['categories']),
-      kinds: labels(json['kinds']),
-      obtains: labels(json['obtains']),
+      categories: labels(json['categories'], categoryLabelsEn),
+      kinds: labels(json['kinds'], kindLabelsEn),
+      obtains: labels(json['obtains'], obtainLabelsEn),
       channels: channelsRaw is List
           ? channelsRaw.whereType<Map<String, dynamic>>().map(ChannelConfig.fromJson).toList(growable: false)
           : const [],
