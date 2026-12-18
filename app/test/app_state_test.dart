@@ -1,14 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:freebie_radar/api.dart';
-import 'package:freebie_radar/app_state.dart';
-import 'package:freebie_radar/storage.dart';
-import 'package:freebie_radar/feed_query.dart';
-import 'package:freebie_radar/models.dart';
-import 'package:freebie_radar/auth_links.dart';
+import 'package:radar/api.dart';
+import 'package:radar/app_state.dart';
+import 'package:radar/storage.dart';
+
+import 'package:radar/feed_query.dart';
+import 'package:radar/models.dart';
 import 'support/fake_api.dart';
 
+import 'package:radar/auth_links.dart';
 void main() {
-  test('Switch base URL: swaps API and session, old site session/guest reads do not leak', () async {
+  test('换接口地址：换一套 API 与会话，旧站点的会话/游客已读不跟过去', () async {
     final store = MemoryKeyValueStore();
     final apis = <String, FakeRadarApi>{};
     final sessions = <String, MemorySessionCookieStore>{};
@@ -19,20 +20,22 @@ void main() {
       sessionFactory: (siteKey) => sessions.putIfAbsent(siteKey, MemorySessionCookieStore.new),
     );
     await state.start();
-    // Site A: session and one local read exist.
+
+    // A 站：先有会话和一条本地已读。
     await sessions['http://a.test']!.write('session-of-a');
     await state.setRead(fakeItem(id: 7), true);
     expect(state.guestReadIds, {7});
-    await state.changeBaseUrl('http://b.test/'); // trailing slash normalized
+
+    await state.changeBaseUrl('http://b.test/'); // 尾斜杠要被 normalize 掉
     expect(state.baseUrl, 'http://b.test');
     expect(state.api, same(apis['http://b.test']));
     expect(await sessions['http://b.test']!.read(), isNull);
     expect(state.guestReadIds, isEmpty);
-    // Site A records still there, switching back reads them.
+    // A 站的记录仍然在，切回去还能读到。
     expect(await LocalPrefs(store).readGuestReadIds('http://a.test'), {7});
   });
 
-  test('Login/logout switches identity; login failure does not change logged-in state', () async {
+  test('登录/登出切换身份；登录失败不改变登录态', () async {
     final api = FakeRadarApi();
     final state = AppState(
       prefs: LocalPrefs(MemoryKeyValueStore()),
@@ -42,61 +45,76 @@ void main() {
     );
     await state.start();
     expect(state.isLoggedIn, isFalse);
-    expect(state.isRead(fakeItem(read: true)), isFalse, reason: 'Guest ignores server starred/read');
+    expect(state.isRead(fakeItem(read: true)), isFalse, reason: '游客不看服务端的 starred/read');
+
     await expectLater(
       state.login('lan', 'wrong'),
-      throwsA(isA<ApiFailure>().having((error) => error.message, 'message', contains('Incorrect username or password'))),
+      throwsA(isA<ApiFailure>().having((error) => error.message, 'message', contains('用户名或密码错误'))),
     );
+    expect(state.isLoggedIn, isFalse);
+
     await state.login('lan', 'secret');
     expect(state.isLoggedIn, isTrue);
     expect(state.user?.username, 'lan');
-    expect(state.isRead(fakeItem(read: true)), isTrue, reason: 'After login uses server state');
+    expect(state.isRead(fakeItem(read: true)), isTrue, reason: '登录后以服务端状态为准');
+
     await state.logout();
+    expect(state.isLoggedIn, isFalse);
     expect(api.loggedOutCalls, ['logout']);
   });
 
-  test('Login wall: only blocks when bootstrap says login required and no identity', () async {
+  test('登录墙：bootstrap 说需要登录且没有身份时才拦', () async {
     final api = FakeRadarApi(siteMode: 'public');
-    // FakeRadarApi loginRequired is false, use wrapper that forces it.
+    // FakeRadarApi 的 loginRequired 是 false，这里用一个直接返回 true 的子类替身。
     final state = AppState(
+      prefs: LocalPrefs(MemoryKeyValueStore()),
+      baseUrl: 'http://radar.test',
       apiFactory: (_, _) => _LoginRequiredApi(api),
+      sessionFactory: (_) => MemorySessionCookieStore(),
     );
     await state.start();
     expect(state.loginRequired, isTrue);
+
     await state.login('lan', 'secret');
     expect(state.loginRequired, isFalse);
   });
 
-  test('Third-party login: verifier persisted and sent with exchange; used once then reports missing credential (PKCE replay protection)', () async {
+  test('第三方登录：verifier 落盘并随兑换发出去；用过一次就报凭据丢失（PKCE 防重放）', () async {
+    final api = FakeRadarApi();
     final verifiers = MemoryPkceVerifierStore();
     final state = AppState(
       prefs: LocalPrefs(MemoryKeyValueStore()),
       baseUrl: 'http://radar.test',
-      apiFactory: (_, _) => FakeRadarApi(),
+      apiFactory: (_, _) => api,
       sessionFactory: (_) => MemorySessionCookieStore(),
       verifierFactory: (_) => verifiers,
     );
     await state.start();
+
     final url = Uri.parse(await state.beginThirdPartyLogin('linuxdo'));
     expect(url.path, '/api/auth/linuxdo/login');
     expect(url.queryParameters['app'], '1');
     expect(url.queryParameters['challenge'], hasLength(43));
+
     final user = await state.completeThirdPartyLogin('one-time');
     expect(user.username, 'oauth-user');
+    expect(state.isLoggedIn, isTrue);
     expect(api.exchangedCodes, ['one-time']);
     expect(api.exchangedVerifiers.single, hasLength(43));
-    // Same deep link again: local verifier already consumed, exchange must not be sent.
+
+    // 同一条 deep link 再来一次：本地 verifier 已经用掉，兑换请求根本不该发出去
     await expectLater(
       state.completeThirdPartyLogin('one-time'),
       throwsA(isA<ApiFailure>().having((error) => error.message, 'message', contains('PKCE'))),
     );
-    expect(api.exchangedCodes, ['one-time'], reason: 'No verifier => exchange call must not fire');
+    expect(api.exchangedCodes, ['one-time'], reason: '没有 verifier 就不该打兑换接口');
   });
 }
 
-/// Wrapper that makes bootstrap report login required; other APIs delegate to FakeRadarApi.
+/// 让 bootstrap 报「需要登录」的包装：其余接口照旧走 [FakeRadarApi]。
 class _LoginRequiredApi implements RadarApi {
   _LoginRequiredApi(this.inner);
+
   final FakeRadarApi inner;
 
   @override

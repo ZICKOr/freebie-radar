@@ -1,27 +1,34 @@
 import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:freebie_radar/api.dart';
-import 'package:freebie_radar/app_state.dart';
-import 'package:freebie_radar/push_notifications.dart';
-import 'package:freebie_radar/push_socket.dart';
-import 'package:freebie_radar/storage.dart';
+
+import 'package:radar/api.dart';
+import 'package:radar/app_state.dart';
+import 'package:radar/push_notifications.dart';
+import 'package:radar/push_socket.dart';
+import 'package:radar/storage.dart';
+
 import 'support/fake_api.dart';
 
-/// "New item alert" app-side loop: login + toggle -> background service and long conn start/stop;
-/// receive item frame -> notification with correct id; tap notification -> item id; persistent
-/// notification "disable alerts" -> toggle turns off.
+/// 「新条目提醒」的 App 侧闭环：登录 + 开关 → 后台服务与长连接起停；
+/// 收到 item 帧 → 通知带对 id；点通知 → 条目 id；常驻通知「关闭提醒」→ 开关关掉。
 ///
-/// Fake connection only implements [PushSocket] send/receive; server side covered by `tests/push-ws.test.ts`.
+/// 假连接只实现 [PushSocket] 的收发，服务端一侧由 `tests/push-ws.test.ts` 覆盖。
+
 class FakeSocket implements PushSocket {
   final StreamController<String> _frames = StreamController<String>.broadcast();
   final Completer<void> _closed = Completer<void>();
 
   @override
   Stream<String> get frames => _frames.stream;
+
+  @override
   Future<void> get closed => _closed.future;
 
+  @override
   void send(String data) {}
 
+  @override
   Future<void> close() async {
     if (!_closed.isCompleted) _closed.complete();
     if (!_frames.isClosed) await _frames.close();
@@ -37,14 +44,14 @@ Future<void> waitUntil(bool Function() predicate, {Duration timeout = const Dura
   final started = DateTime.now();
   while (!predicate()) {
     if (DateTime.now().difference(started) > timeout) {
-      throw StateError('Wait condition timeout (${timeout.inMilliseconds}ms)');
+      throw StateError('等待条件超时（${timeout.inMilliseconds}ms）');
     }
     await Future<void>.delayed(const Duration(milliseconds: 5));
   }
 }
 
 void main() {
-  test('Login then enable alerts: starts service + connects; item frame -> notification with id; tap notification returns id', () async {
+  test('登录后开提醒：起服务 + 连上；收到 item 发通知且带对 id；点通知回传 id', () async {
     final api = FakeRadarApi();
     final host = NoopPushNotificationHost();
     final sockets = <FakeSocket>[];
@@ -74,30 +81,36 @@ void main() {
     final openedItems = <int>[];
     state.pushOpenItems.listen(openedItems.add);
     await state.start();
+
     await state.login('lan', 'secret');
     await state.setPushAlertsEnabled(true);
     await waitUntil(() => sockets.isNotEmpty);
-    expect(host.running, isTrue, reason: 'Toggle on + logged in must start foreground service');
+
+    expect(host.running, isTrue, reason: '开关打开且已登录时要起前台服务');
     expect(state.pushAlertsEnabled, isTrue);
+
     await sockets.single.emit('{"type":"hello","userId":1}');
     await sockets.single.emit(
-      '{"type":"item","item":{"id":42,"title":"Free claim","category":"software","obtain":"free","score":88}}',
+      '{"type":"item","item":{"id":42,"title":"免费领取","category":"software","obtain":"free","score":88}}',
     );
     await waitUntil(() => host.notifications.isNotEmpty);
+
     expect(host.notifications, hasLength(1));
     expect(host.notifications.single.itemId, 42);
-    expect(host.notifications.single.title, 'Free claim');
+    expect(host.notifications.single.title, '免费领取');
     expect(host.notifications.single.body, contains('software'));
+
     host.openItem(42);
     await waitUntil(() => openedItems.isNotEmpty);
     expect(openedItems, [42]);
-    // Persistent notification "disable alerts" -> toggle off, connection and service stop together
+
+    // 常驻通知上的「关闭提醒」→ 开关关掉、连接与服务一起停
     host.disableByUser();
     await waitUntil(() => !state.pushAlertsEnabled);
     await waitUntil(() => !host.running);
   });
 
-  test('Logout stops service and long conn; not logged in enabling toggle does not connect', () async {
+  test('退出登录停服务与长连接；未登录时开开关不会连', () async {
     final api = FakeRadarApi();
     final host = NoopPushNotificationHost();
     final sockets = <FakeSocket>[];
@@ -125,20 +138,24 @@ void main() {
       ),
     );
     await state.start();
-    // Not logged in: toggle can persist but must not create connection
+
+    // 未登录：开关能存，但不该建连
     await state.setPushAlertsEnabled(true);
     await Future<void>.delayed(const Duration(milliseconds: 30));
     expect(sockets, isEmpty);
     expect(host.running, isFalse);
+
     await state.login('lan', 'secret');
     await waitUntil(() => sockets.isNotEmpty);
     expect(host.running, isTrue);
+
     await state.logout();
     await waitUntil(() => !host.running);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
     expect(state.isLoggedIn, isFalse);
   });
 
-  test('Network down logout: logout throws but still stops service and long conn, state back to guest', () async {
+  test('断网退出：logout 抛错也要停掉服务与长连接、状态回到游客', () async {
     final api = FakeRadarApi();
     final host = NoopPushNotificationHost();
     final sockets = <FakeSocket>[];
@@ -169,15 +186,17 @@ void main() {
     await state.login('lan', 'secret');
     await state.setPushAlertsEnabled(true);
     await waitUntil(() => sockets.isNotEmpty && host.running);
-    // HttpRadarApi.logout throws network error after finally clears local Cookie
-    api.logoutError = 'Network unavailable';
+
+    // HttpRadarApi.logout 在 finally 清掉本地 Cookie 后仍会把网络异常抛出来
+    api.logoutError = '网络不可用';
     await expectLater(state.logout(), throwsA(isA<ApiFailure>()));
+
     await waitUntil(() => !host.running);
     await sockets.single.closed.timeout(const Duration(seconds: 2));
-    expect(state.isLoggedIn, isFalse, reason: 'Local session cleared, UI must be guest');
+    expect(state.isLoggedIn, isFalse, reason: '本地会话已清，UI 必须回到游客');
   });
 
-  test('Notification permission denied: toggle stays off, no long conn', () async {
+  test('通知权限被拒：开关保持关闭，不连长连接', () async {
     final api = FakeRadarApi();
     final host = NoopPushNotificationHost()..startResult = false;
     final sockets = <FakeSocket>[];
@@ -206,15 +225,16 @@ void main() {
     );
     await state.start();
     await state.login('lan', 'secret');
+
     await state.setPushAlertsEnabled(true);
-    await Future<void>.delayed(const Duration(milliseconds: 30));
-    expect(state.pushAlertsEnabled, isFalse, reason: 'Permission denied must not show as enabled');
+
+    expect(state.pushAlertsEnabled, isFalse, reason: '权限被拒不能显示为已开启');
     expect(host.running, isFalse);
     expect(sockets, isEmpty);
     expect(await state.prefs.readPushAlertsEnabled(), isFalse);
   });
 
-  test('Logout then refresh identity throws non-ApiFailure: push still stopped, state still refreshes', () async {
+  test('登出后刷新身份抛非 ApiFailure：推送仍被停、状态仍刷新', () async {
     final api = FakeRadarApi();
     final host = NoopPushNotificationHost();
     final sockets = <FakeSocket>[];
@@ -245,49 +265,37 @@ void main() {
     await state.login('lan', 'secret');
     await state.setPushAlertsEnabled(true);
     await waitUntil(() => sockets.isNotEmpty && host.running);
-    // Simulate _json throwing HttpException / SocketException (not ApiFailure):
-    // Old impl in finally first await _loadBootstrap() skipped push cleanup after.
+
+    // 模拟 `_json` 抛 HttpException / SocketException（不是 ApiFailure）：
+    // 旧实现在 finally 第一句 await _loadBootstrap() 就把后面的推送清理跳过了。
     api.bootstrapThrow = Exception('SocketException: connection closed');
     var notified = 0;
     state.addListener(() => notified += 1);
+
     await state.logout();
-    expect(host.running, isFalse, reason: 'Push service must stop');
+
+    expect(host.running, isFalse, reason: '推送服务必须停掉');
     await sockets.single.closed.timeout(const Duration(seconds: 2));
-    expect(state.isLoggedIn, isFalse, reason: 'Refresh failure must still treat as guest');
-    expect(notified, greaterThan(0), reason: 'Refresh failure must still notify UI');
+    expect(state.isLoggedIn, isFalse, reason: '刷新失败也要按游客处理');
+    expect(notified, greaterThan(0), reason: '刷新失败也要通知界面');
   });
 
-  test('Cold start tapping two notifications: after launch opens in order, second not lost', () async {
-    final api = FakeRadarApi();
+  test('冷启动前连点两条通知：启动后按顺序都打开，第二条不丢', () async {
     final host = NoopPushNotificationHost()..pendingItemIds.addAll([11, 12]);
-    final sockets = <FakeSocket>[];
     final state = AppState(
       prefs: LocalPrefs(MemoryKeyValueStore()),
       baseUrl: 'http://radar.test',
-      apiFactory: (_, _) => api,
+      apiFactory: (_, _) => FakeRadarApi(),
       sessionFactory: (_) => MemorySessionCookieStore('session-1'),
       pushHost: host,
-      pushSocketFactory: ({
-        required String baseUrl,
-        required SessionCookieStore session,
-        required void Function(PushItem item) onItem,
-      }) =>
-          PushSocketClient(
-        baseUrl: baseUrl,
-        session: session,
-        onItem: onItem,
-        opener: (uri, headers) async {
-          final socket = FakeSocket();
-          sockets.add(socket);
-          return socket;
-        },
-        backoff: (_) => const Duration(milliseconds: 5),
-      ),
     );
     final opened = <int>[];
     state.pushOpenItems.listen(opened.add);
+
+    await state.start();
+
     await waitUntil(() => opened.length == 2);
-    expect(opened, [11, 12], reason: 'Opens in tap order');
-    expect(await host.takePendingItemId(), isNull, reason: 'Queue empty stays null');
+    expect(opened, [11, 12], reason: '按点击顺序逐个打开');
+    expect(await host.takePendingItemId(), isNull, reason: '队列取空后保持返回 null');
   });
 }

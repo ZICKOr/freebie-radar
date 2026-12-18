@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:freebie_radar/api.dart';
-import 'package:freebie_radar/feed_query.dart';
-import 'package:freebie_radar/models.dart';
+import 'package:radar/api.dart';
+import 'package:radar/feed_query.dart';
+import 'package:radar/models.dart';
 
 /// 测试用的假接口：记录调用、按需返回数据或抛错，不碰网络。
 class FakeRadarApi implements RadarApi {
@@ -80,7 +80,7 @@ class FakeRadarApi implements RadarApi {
     // 登录墙生效时，真服务端对游客的 /api/taxonomy 是 401；这里照实模拟，
     // 好让「首屏顺序」这类问题在测试里就能暴露，而不是只在真机上
     if (loginWall && !loggedIn) {
-      throw const ApiFailure('HTTP 401 Unauthorized\nhttp://radar.test/api/taxonomy\n\nLogin required to access this resource', status: 401);
+      throw const ApiFailure('HTTP 401 Unauthorized\nhttp://radar.test/api/taxonomy\n\n登录后才能访问', status: 401);
     }
     if (taxonomyError != null) throw ApiFailure(taxonomyError!);
     return taxonomyData;
@@ -122,7 +122,7 @@ class FakeRadarApi implements RadarApi {
   @override
   Future<AppUser> login(String username, String password) async {
     loginCalls.add((username: username, password: password));
-    if (password == 'wrong') throw const ApiFailure('HTTP 401 Unauthorized\n/api/auth/password/login\n\nIncorrect username or password');
+    if (password == 'wrong') throw const ApiFailure('HTTP 401 Unauthorized\n/api/auth/password/login\n\n用户名或密码错误');
     loggedIn = true;
     final logged = AppUser(id: 1, username: username);
     user = logged;
@@ -134,7 +134,7 @@ class FakeRadarApi implements RadarApi {
     exchangedCodes.add(code);
     exchangedVerifiers.add(verifier);
     if (code == 'expired') {
-      throw const ApiFailure('HTTP 401 Unauthorized\nhttp://radar.test/api/auth/app/exchange\n\nLogin credentials expired, please sign in again');
+      throw const ApiFailure('HTTP 401 Unauthorized\nhttp://radar.test/api/auth/app/exchange\n\n登录凭证已过期，请重新登录');
     }
     loggedIn = true;
     final logged = AppUser(id: 9, username: 'oauth-user');
@@ -156,7 +156,7 @@ class FakeRadarApi implements RadarApi {
   @override
   Future<ItemState> patchState(int id, {bool? starred, bool? read, bool? hidden}) async {
     patches.add((id: id, starred: starred, read: read, hidden: hidden));
-    if (!loggedIn) throw const ApiFailure('Login required', status: 401, needLogin: true);
+    if (!loggedIn) throw const ApiFailure('需要登录', status: 401, needLogin: true);
     return ItemState(id: id, starred: starred ?? false, read: read ?? false, hidden: hidden ?? false);
   }
 
@@ -207,7 +207,7 @@ class FakeRadarApi implements RadarApi {
   void _requireLoginForPush() {
     if (loggedIn) return;
     throw const ApiFailure(
-      'HTTP 401 Unauthorized\nhttp://radar.test/api/me/push\n\nLogin required后才能配置个人推送',
+      'HTTP 401 Unauthorized\nhttp://radar.test/api/me/push\n\n需要登录后才能配置个人推送',
       status: 401,
       needLogin: true,
     );
