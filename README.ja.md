@@ -5,7 +5,7 @@
   <p>6 種類のコンテンツ形態で振り分け · 28 カテゴリのチャンネル別ディレクトリ · 統一ブロックリストでクォータ節約 · AI によるセマンティック格付け · マルチルート高精度プッシュ通知</p>
 
   <p>
-    <a href="README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a>
+    <a href="README.zh.md">简体中文</a> · <a href="README.md">English</a> · <a href="README.ja.md">日本語</a>
   </p>
 
   <p>

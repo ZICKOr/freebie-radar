@@ -1,163 +1,308 @@
 <div align="center">
   <img src="docs/logo.svg" alt="Resource Radar Logo" width="88" height="88" />
-  <h1>资源雷达 · Resource Radar</h1>
-  <p><strong>全网福利、黑五好价、拼车交易、开源项目与新闻资讯的多兴趣自托管聚合雷达站</strong></p>
-  <p>六大内容形态分流 · 28 类分频道目录 · 统一屏蔽词省额度 · AI 语义定级 · 多路由精准推送</p>
-
-  ---
-  <a href="https://trendshift.io/repositories/356297?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-356297" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/356297/daily?language=TypeScript" alt="ZiChuanLan%2Ffreebie-radar | Trendshift" width="250" height="55"/></a>
-  <a href="https://trendshift.io/repositories/356297?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-356297" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/356297/weekly?language=TypeScript" alt="ZiChuanLan%2Ffreebie-radar | Trendshift" width="250" height="55"/></a>
+  <h1>Resource Radar</h1>
+  <p><strong>Self-hosted multi-interest aggregator &amp; AI-routed radar for freebies, deals, group buys, open-source projects, and news</strong></p>
+  <p>6 Content Kinds · 28 Channel-Aware Categories · Unified Blocklist · Multi-Route Telegram Push · Zero External DB</p>
 
   <p>
-    <a href="README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a>
+    <a href="README.zh.md">简体中文</a> · <a href="README.md">English</a> · <a href="README.ja.md">日本語</a>
   </p>
 
   <p>
-    <a href="https://github.com/ZiChuanLan/freebie-radar/releases"><img src="https://img.shields.io/github/v/tag/ZiChuanLan/freebie-radar?label=release&color=2563eb" alt="Release" /></a>
+    <img src="https://img.shields.io/badge/Node.js-%E2%89%A522.5-339933?logo=nodedotjs&logoColor=white" alt="Node.js" />
     <a href="https://hub.docker.com/r/zichuanlan/freebie-radar"><img src="https://img.shields.io/docker/pulls/zichuanlan/freebie-radar?logo=docker&logoColor=white" alt="Docker Pulls" /></a>
     <a href="https://hub.docker.com/r/zichuanlan/freebie-radar"><img src="https://img.shields.io/docker/image-size/zichuanlan/freebie-radar/latest?logo=docker&logoColor=white&label=image" alt="Image Size" /></a>
-    <img src="https://img.shields.io/badge/Node.js-%E2%89%A522.5-339933?logo=nodedotjs&logoColor=white" alt="Node.js" />
+    <img src="https://img.shields.io/badge/SQLite-Built--in-003B57?logo=sqlite&logoColor=white" alt="SQLite" />
+    <img src="https://img.shields.io/badge/React-19%20%2B%20Vite-61DAFB?logo=react&logoColor=black" alt="React" />
     <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License" />
   </p>
 </div>
 
 ---
 
-**资源雷达** 是一款开箱即用的多兴趣信息聚合与精准推送工作台。它从开发者社区、游戏平台、软件限免站、GitHub、Reddit、Bluesky、Telegram 与自定义 RSS 采集内容，按 **「规则初筛与统一屏蔽 → AI 语义定级 → 分频道目录 → 多路由精准推送」** 送到该去的位置：
+**Resource Radar (`freebie-radar`)** is a lightweight, self-hosted workbench that aggregates, classifies, and routes items from developer communities, gaming platforms, software giveaway feeds, GitHub, Reddit, Bluesky, Telegram channels, and custom RSS feeds.
 
-- 只想蹲羊毛？首页 **「真福利精选」** 严格锁定 AI 验真的 `freebie`，不被付费好价、拼车或新闻污染。
-- 想看 **黑五 VPS / 合规拼车 / 开源项目 / 重大新闻**？切顶部兴趣频道，各有独立下级分类与推送路由。
-- 想找库外的东西？**「外部检索」** 一页搜遍 SearchGal / PanSou / SearXNG，结果只带去源头、不入库。
+Instead of forcing every feed into a single freebie-only filter or dumping raw RSS noise, it separates **content kind** (`freebie | deal | opensource | news | info | noise`), **vertical category** (28 domains), and **obtain mode** (`free | conditional | lottery | trial | promo | paid`):
 
-> 在线演示：<https://radar.zichuanlan.top> · 文档站：<https://zichuanlan.github.io/freebie-radar/>
-
----
-
-## 界面预览
-
-| 工作台列表视图 | 三列图文卡片视图 |
-| :---: | :---: |
-| ![列表](docs/ui-public.png) | ![卡片](docs/ui-grid.png) |
-
-| 多路由精准推送 | AI 语义引擎 |
-| :---: | :---: |
-| ![推送](docs/ui-push-panel.png) | ![AI](docs/ui-ai-panel.png) |
+- Want **strictly verified freebies**? The default **Verified Freebies** channel stays locked to AI-verified `freebie` items (`free` + `conditional`), completely isolated from paid deals, carpools, secondhand listings, or news.
+- Want **Black Friday VPS deals, carpool seats, open-source releases, or tech & major news**? Switch channels in one click to get channel-specific sub-categories, noise-free live counts, responsive image-card views, and dedicated Telegram push routes.
 
 ---
 
-## 能力一览
+> Live Demo: <https://radar.zichuanlan.top> · Documentation: <https://zichuanlan.github.io/freebie-radar/>
 
-| | 说明 |
+---
+
+## Android App (English build)
+
+This fork ships the Flutter Android client with an English UI, built by GitHub Actions and signed with this fork's own release key.
+
+| File | Use |
 |---|---|
-| **正交分类** | 6 大形态（`freebie` / `deal` / `opensource` / `news` / `info` / `noise`）× 28 个垂直领域 × 6 级获取方式，8 个兴趣频道各有独立下级分类 |
-| **三层治理** | 统一屏蔽词（连 AI 调用都省）→ AI 语义定级与跨源去重 → `enforceFreebieEvidence` 证据校验，管理员可单条覆盖 |
-| **多路由推送** | 每条路由独立设定形态/分类/价格/关键词/即时或攒批，支持推前过 AI、先推后审、夜间静默与命中诊断 |
-| **116 个内置源** | LINUX DO、NodeSeek、V2EX、NGA、B站、微博、Epic、Steam、GamerPower、Reddit、Bluesky、Telegram 频道等，默认精选启用 67 个 |
-| **外部检索** | 独立 `#search` 页面，内置 3 个第三方源 + 13 个可一键安装的商店条目，结果永不入库 |
-| **零外部依赖** | `node:24-alpine` + 内置 `node:sqlite`，自动迁移，常驻内存 < 100 MB |
-| **部署形态** | 一个 `SITE_MODE` 切换单用户自建 / 公开多用户（OAuth、邀请码、个人 Bot 与 RSS） |
+| `freebie-radar-<version>-universal.apk` | Any device, works everywhere (largest) |
+| `freebie-radar-<version>-arm64-v8a.apk` | Modern 64-bit phones, smaller download |
 
-分类口径、治理细节、外部检索与代码结构 → [能力清单](docs/features.md)
+Download from [Releases](https://github.com/ZICKOr/freebie-radar/releases/latest). The APK points at the public instance by default; the client source is in [`app/`](app/) (`flutter build apk --release`).
 
-## 工作流架构
-
-```mermaid
-flowchart LR
-  S["116 个内置源 + 自定义 RSS + 回环/油猴"] --> E["规则初筛与特征抽取（14 路封面图 / 兑换码 / 价格 / 双语去重指纹）"]
-  E --> F{"统一屏蔽与噪音初筛（block_rules + NOISE_TITLE）"}
-  F -->|命中屏蔽/硬噪音| D["跳过 AI 省额度并隔离"]
-  F -->|通过| M{"AI 审核分流"}
-  M -->|白嫖专源免审| A1["直标 freebie · 进精选"]
-  M -->|AI 语义定级| Q["输出 keep · kind · category · obtain · quality"]
-  Q -->|freebie / deal / opensource / info| P["Web 多频道工作台（列表 / 2列 / 3列）"]
-  Q -->|命中多路由规则| R["Telegram 多专题路由（即时直推 / 定时攒批 / 每日精选）"]
-```
+> The fork signs its APKs with its own key, so they do not install over an APK from the upstream project — uninstall that one first.
 
 ---
 
-## 快速开始
+## Screenshots
 
-官方镜像已发布到 Docker Hub，一条 `docker run` 就能跑，不必 clone：
+| Workbench List View (8 Interest Channels, Filters, Clustering & Code Copy) | 3-Column Visual Grid (Zero-Request Cover Extraction & List / 2 / 3 Cols) |
+| :---: | :---: |
+| ![Workbench List View](docs/ui-public.png) | ![3-Column Visual Grid](docs/ui-grid.png) |
+
+| Multi-Route Push Editor (Per-Topic Instant/Batch Routing & Diagnostics) | AI Semantic Engine (28-Category Routing, Learning & 0-Token Reclassify) |
+| :---: | :---: |
+| ![Multi-Route Push Editor](docs/ui-push-panel.png) | ![AI Semantic Engine](docs/ui-ai-panel.png) |
+
+| Mobile Responsive (<768px Collapsible Filters, List / Cards & Touch Targets) |
+| :---: |
+| ![Mobile Responsive](docs/ui-mobile.png) |
+
+---
+
+## Key Features
+
+### 1. Multi-Interest Channels & Orthogonal Taxonomy (`kind × category × obtain`)
+- **6 Content Kinds**: `freebie` (free giveaways & credits), `deal` (Black Friday VPS, historical lows, group-buy carpools, secondhand trades), `opensource` (GitHub & self-hosted tools), `news` (breaking headlines), `info` (industry news & guides), and `noise` (filtered chatter/requests).
+- **28 Categories**: `ai`, `vps`, `cloud`, `domain`, `opensource`, `software`, `dev`, `design`, `security`, `hardware`, `media`, `game`, `carpool`, `trade`, `headline`, `world`, `finance`, `stock`, `tech`, `news`, `goods`, `offline`, `lottery`, `invite`, `edu`, `pan`, `course`, `other`.
+- **Channel-Aware Sub-Categories**: 8 channels (Verified Freebies, All Freebies, Offline Perks, Cloud Drives & Courses, Deals, Open Source, Breaking News, Industry Info) each display only their relevant sub-categories with live noise-free counts; *Verified Freebies* excludes `carpool`, `trade`, `news`, `pan`, `course`, and `offline`. Switching channels automatically resets incompatible filters.
+- **6 Obtain Modes**: Separates `free` and `conditional` from `lottery`, `trial` (including free demos), `promo`, and `paid`.
+
+### 2. Unified Blocklist, AI Grading, Evidence Checks & Manual Override
+- **Unified Blocklist Saves LLM Tokens**: Keyword/regex/per-source rules defined in **Subscriptions & Blocklist** hide items from the web feed, block pushes/digests, **and skip AI review & backfill** at ingestion time.
+- **AI Semantic Review & Semantic Deduplication**: Works with any OpenAI-compatible endpoint; outputs `keep`, `kind`, `category`, `obtain`, `quality` (1–5), and a concise reason. Supports skipping pure-freebie sources, supplementary prompt rules, adaptive learning from starred/ignored items, and cross-source AI semantic deduplication before storage and push.
+- **Evidence Guard & Single-Item Manual Override**: `enforceFreebieEvidence` rejects paid deals or news mislabeled as freebies; admins can override an item's category/kind directly in the detail drawer (**manual override > source fixed category > evidence guard > rules/AI**, protected by SQLite triggers) and run zero-token reclassification on historical items.
+
+### 3. Responsive Views, URL-Synced Workspace & Zero-Request Covers
+- Switch between **List**, **2 cols**, and **3 cols** with persistent layout preference (`< 768px` mobile simplifies to **List / Cards**); URL query & hash keep filters and views shareable across reloads and history navigation, paired with a prev/next detail drawer.
+- Extracts cover images with zero extra HTTP requests across 14 collector paths (Epic, Steam, GamerPower, CheapShark, GOG, RSS `<media:content>` / `<img>`, Telegram, LINUX DO, V2EX, Bilibili, Weibo, CCTV, Bluesky, local CDP) and collapses the media slot cleanly on text-only items.
+### 4. Multi-Route Telegram Push
+- Configure global rules or create/edit independent **Topic Push Routes** (e.g., Verified Freebies Instant, Black Friday VPS Deals, Open-Source Batch Digest, News Morning Brief) with per-route kinds, categories, obtain modes, keywords, price cap, min score, instant vs. batch mode, and custom header prefix.
+- Supports **Wait for AI before pushing** or **Instant-first** with automatic backfill push, plus `strict` / `rule_fallback` / `ignore_ai` fallback modes, quiet hours, and pre-send DB/blocklist re-validation.
+
+### 5. Lightweight Stack, Bilingual UI & Optional Public Multi-User Mode
+- Runs native TypeScript on `node:24-alpine` with built-in `node:sqlite` (WAL mode, Schema v32 auto-migration, < 100MB typical memory).
+- **Bilingual UI (Chinese / English)**: every UI string goes through `src/web/src/lib/i18n.ts` (zero-dependency, the Chinese text *is* the dictionary key). Non-Chinese browsers default to English on first visit; toggle in the sidebar/topbar or via `?lang=en`, verified by `pnpm i18n:check`.
+- **Dark mode**: system / light / dark, three states. Dark mode only swaps semantic tokens — no duplicated components — and both entry points (side rail and mobile bar) stay in sync, including `color-scheme`, form controls and scrollbars.
+- **116 Built-in Sources (67 High-Signal Curated Enabled by Default)** covering LINUX DO, NodeSeek, V2EX, NGA (deals/carpools/secondhand), Bilibili, Weibo, CCTV News, OpenRouter `:free` models, GitHub, Epic, Steam, GamerPower, CheapShark, ITAD, SharewareOnSale, TickCoupon, Reddit, Bluesky, Telegram channels and Chinese VPS promo blogs, plus custom RSS and local browser/Tampermonkey ingestion for login-gated sites (Zhihu, Xiaohongshu, Xiaoheihe).
+- Set `ADMIN_TOKEN` (and optionally `ADMIN_HOSTS`) to keep browsing & daily digests public while protecting all configuration and mutation endpoints.
+- **Optional Public Multi-User Mode**: set `SITE_MODE=public` with LINUX DO or GitHub OAuth to isolate starred/read/hidden items, blocklists, personal Telegram Bot / Webhook (e.g. QQ bridges), and personal RSS tokens per user — with invite codes, user quota caps, and explicit personal vs `?workspace=site` admin scope switching. See [docs/accounts.md](docs/accounts.md).
+
+### 6. External Tools (Epic free-game claimer)
+- **The claimer is a separate project.** Claiming Epic freebies involves a real browser session and hCaptcha, which does not belong in a 100MB radar process. It ships as its own service (own process, own database, own panel); this repo only links to it.
+- Set `EPIC_CLAIMER_URL=https://your-claimer-host` and an **External Tools** card appears under Admin → Data sources → External Tools. Leave it unset and the card is not rendered — this project never claims anything itself.
+---
+
+## Quick Start
+
+### Docker Compose (Recommended)
+
+Don't want to build anything? The official image is on Docker Hub — **one `docker run` and you're up**, no clone needed:
 
 ```bash
 docker run -d --name radar --restart unless-stopped \
   -p 127.0.0.1:8788:8788 \
   -v "$PWD/data:/data" \
   -e TZ=Asia/Shanghai \
-  -e ADMIN_TOKEN=换成你自己的24位随机串 \
+  -e ADMIN_TOKEN=replace-with-your-own-24-char-secret \
   zichuanlan/freebie-radar:latest
 ```
 
-用 compose 更省事（可固定版本、可带 FlareSolverr）：
+Or pin a version through `RADAR_IMAGE` in `.env` (`latest` / `v1.1.4` / a git short SHA) so Compose pulls instead of building:
 
 ```bash
-git clone https://github.com/ZiChuanLan/freebie-radar.git && cd freebie-radar
-cp .env.example .env      # 填 ADMIN_TOKEN / 代理 / Telegram
-docker compose pull && docker compose up -d
+git clone https://github.com/ZiChuanLan/freebie-radar.git
+cd freebie-radar
+
+# Optional: customize ADMIN_TOKEN, Telegram bot, proxy, AI, etc.
+cp .env.example .env
+# Pin the image if you like; defaults to zichuanlan/freebie-radar:latest
+echo "RADAR_IMAGE=zichuanlan/freebie-radar:latest" >> .env
+
+docker compose pull
+docker compose up -d
 ```
 
-验证与排障：
+Building from source instead (you changed code, or don't care about the published image):
 
 ```bash
-curl http://127.0.0.1:8788/health      # {"ok":true,"version":"1.3.0",...}
+docker compose up -d --build
+```
+
+To also spin up **FlareSolverr** for Cloudflare-protected sources:
+
+```bash
+# Set FLARESOLVERR_URL=http://flaresolverr:8191 in .env
+docker compose --profile cf up -d --build
+```
+
+Verify health & logs:
+
+```bash
+curl http://127.0.0.1:8788/health
+# {"ok":true,"version":"1.1.4",...}
 docker compose logs -f --tail 50
 ```
 
-> 源码运行、从源码构建、FlareSolverr、反向代理、升级与备份 → [部署与运维](docs/deploy.md)
-> 不想自己动手？把 [交给 AI 一键部署](docs/ai-deploy.md) 里的 Prompt 丢给 Claude Code / Codex 即可。
+### Image tags
 
-## 环境变量
-
-`.env` 只管进程级变量；AI 模型、提示词、推送路由、屏蔽词等策略都在网页管理区热改，重启不丢。
-
-| 变量 | 说明 |
+| Tag | Meaning |
 |---|---|
-| `ADMIN_TOKEN` | 管理区密码，公网部署必须设强密码 |
-| `DATABASE_PATH` | SQLite 路径，默认 `./data/radar.db`（容器内 `/data/radar.db`） |
-| `PUSH_CHANNEL` + `TELEGRAM_*` | 设 `telegram` 并填 Bot Token / Chat ID 才会推送 |
-| `TELEGRAM_INTERACTIVE` | 自建站全局 Bot：内联反馈按钮 + `/prefs` 偏好面板（仅自建站、需开启调度与推送配置） |
-| `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` | 首次启动的 AI 默认值，之后在「AI 引擎」里改 |
-| `SITE_MODE` | `auto` / `selfhost` / `public`，决定站点形态 |
-| `FLARESOLVERR_URL` | 采集 Cloudflare 站点（如 LINUX DO）时需要的过盾地址 |
-| `ENABLE_SCHEDULER` | 关掉后只提供网页与 API，不跑采集/推送调度 |
+| `latest` | Latest build |
+| `v1.1.4` | Matches the GitHub release / git tag — pin this in production |
+| `19eb371` | The git short SHA at build time, for pinning or rolling back |
 
-完整变量表、`SITE_MODE` 对照与镜像标签 → [部署与运维 · 环境变量速查](docs/deploy.md#环境变量速查)
+The image is a multi-stage `node:24-alpine` build that keeps only production dependencies and `dist/web`; steady-state memory is roughly 80–100 MiB.
 
-## 文档
+Data persists in `./data/radar.db` (mounted at `/data/radar.db`). Upgrades: `docker compose pull && docker compose up -d` for the image, or `git pull && docker compose up -d --build` from source. Both run the SQLite migrations automatically.
 
-| | |
-|---|---|
-| [能力清单](docs/features.md) | 分类口径、三层治理、外部检索、代码结构 |
-| [部署与运维](docs/deploy.md) | 三种部署方式、环境变量、反向代理、升级备份 |
-| [数据源与可达性](docs/data-sources.md) | 116 个源的清单与实测状态 |
-| [多路由推送系统](docs/push.md) | 路由编排、时机策略、去重与静默时段 |
-| [AI 语义审核](docs/ai.md) | 审核口径、误判治理、云端提示词 |
-| [命令行工具](docs/cli.md) | 采集、重分类、补审、诊断 |
-| [登录态站点采集](docs/login-sites.md) | 知乎 / 小红书 / 小黑盒 |
-| [Android 图标与通知资源](docs/android-assets.md) | 启动图标、自适应层、通知小图标的判据 |
-| [公网部署与安全边界](docs/security.md) | 反代、限流、管理域隔离 |
-| [公开站：登录与个人隔离](docs/accounts.md) | OAuth、邀请码、个人 Bot 与 RSS |
+### From Source (Node.js ≥ 22.5 + pnpm 10)
 
-完整导航见 [文档站](https://zichuanlan.github.io/freebie-radar/)。
+```bash
+git clone https://github.com/ZiChuanLan/freebie-radar.git
+cd freebie-radar
+
+pnpm install
+cp .env.example .env
+pnpm build
+pnpm start
+```
+
+Development mode:
+
+```bash
+pnpm dev        # Backend API :8788
+pnpm dev:web    # Vite frontend :5173 (proxies /api to 8788)
+```
+
+### Deploy with AI (copy & paste)
+
+Hand the prompt below to Claude Code / Codex / Cursor / ChatGPT with terminal access. It checks prerequisites, clones the repo, generates `ADMIN_TOKEN`, builds, and verifies every step before reporting back.
+
+<details>
+<summary><b>Expand: deployment prompt (copy as-is)</b></summary>
+
+```text
+Deploy freebie-radar (a self-hosted resource radar) on this server, following the steps below exactly.
+Goal: the service listens on 127.0.0.1:8788 and curl http://127.0.0.1:8788/health returns {"ok":true,...}.
+
+1) Preflight: docker + docker compose v2 available, >= 1GB RAM, >= 2GB free disk, port 8788 free; install docker if missing.
+2) git clone https://github.com/ZiChuanLan/freebie-radar.git /opt/freebie-radar && cd /opt/freebie-radar
+3) cp .env.example .env and change only: ADMIN_TOKEN=<generate a 24-char random string and report it>, TZ=Asia/Shanghai, BIND_ADDRESS=127.0.0.1
+   (to collect Cloudflare sources like linux.do add: docker compose --profile cf up -d --build
+    and set FLARESOLVERR_URL=http://flaresolverr:8191 in .env)
+4) docker compose up -d --build
+5) Verify - all must pass:
+   - docker compose ps shows radar as running/healthy
+   - curl -fsS http://127.0.0.1:8788/health returns ok:true
+   - curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:8788/ returns 200
+   - docker compose logs --tail 100 radar shows no error loop (ECONNREFUSED/EACCES/ENOSPC/SQLITE_BUSY)
+   - trigger one manual collection in Admin -> Data sources and confirm items were ingested
+6) Report: (1) URL (2) ADMIN_TOKEN (3) item count of the first collection (4) remaining warnings and why
+Hard constraints: no commit/push, never let .env reach logs, do not touch pnpm-lock.yaml, never expose the port
+while ADMIN_TOKEN is unset, no git reset --hard / git clean -fd, never delete ./data.
+```
+
+</details>
+
+Full version with the verification checklist, failure playbook, backup and upgrade notes: [`docs/ai-deploy.md`](docs/ai-deploy.md).
 
 ---
 
-## 免责与许可
+## Configuration (`.env`)
 
-- 本项目仅对公开网页与接口信息进行聚合、筛选与去重，不存储或传播受版权保护的内容，不提供账号共享；请遵守各目标站点的服务条款并控制合理抓取频率。
-- 基于 [MIT License](LICENSE) 开源。如果这个项目帮到了你，欢迎点个 ⭐ Star 支持！
-- 致谢 [LinuxDo](https://linux.do) 以及所有反馈问题、补充源适配与参与改进的开发者。
+Most policies (AI endpoint/model/prompts, multi-route push rules, block rules, source toggles/intervals, retention) are configured live in the Web Admin UI without restarts. Key process-level `.env` variables:
 
-### 致谢
-
-外部检索通过 HTTP 直接调用以下项目的 API，不包含、不修改它们的代码：
-
-| 项目 | 协议 | 用途 |
+| Variable | Default | Description |
 |---|---|---|
-| [SearchGal](https://github.com/Moe-Sakura/SearchGal) | AGPL-3.0 | galgame 资源聚合搜索 |
-| [PanSou](https://github.com/fish2018/pansou) | MIT | 网盘 / 磁力 / ed2k 资源搜索 |
-| [SearXNG](https://github.com/searxng/searxng) | AGPL-3.0 | 元搜索（网页兜底） |
+| `PORT` / `HOST` | `8788` / `0.0.0.0` | HTTP listen port and host |
+| `DATABASE_PATH` | `./data/radar.db` | SQLite path (`/data/radar.db` in Docker) |
+| `ADMIN_TOKEN` | empty (open) | Password protecting admin tabs & write endpoints |
+| `FLARESOLVERR_URL` | empty | Optional FlareSolverr URL (e.g. `http://flaresolverr:8191`) |
+| `HTTP_PROXY` / `HTTPS_PROXY` | empty | Outbound proxy for collectors |
+| `PUSH_CHANNEL` | `none` | Set to `telegram` to enable Telegram push |
+| `TELEGRAM_BOT_TOKEN` | empty | Telegram bot token (`@BotFather`) |
+| `TELEGRAM_CHAT_ID` | empty | Target Telegram chat ID |
+| `TELEGRAM_PROXY` | empty | Proxy used only for Telegram requests |
+| `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` | empty | Optional initial OpenAI-compatible LLM config |
+| `INGEST_TOKEN` | empty | Bearer token for `POST /api/ingest` (`scripts/pw-collect.mjs` / userscript) |
+| `GITHUB_TOKEN` | empty | Optional token raising GitHub API quota from 60/h to 5000/h |
+| `ENABLE_SCHEDULER` | `true` | Enable built-in collection, batch push, digest & cleanup scheduler |
+| `DAILY_CRON` / `DAILY_TOP_N` | `30 8 * * *` / `12` | Daily digest schedule and item count |
+| `SITE_MODE` | `auto` | One switch for the whole deployment shape — see below |
+| `GUEST_HIDDEN_CATEGORIES` | `pan,course` | Categories hidden from logged-out visitors on a public site; ignored in selfhost mode |
 
-同为开源项目，如果你要二次分发或改造它们，请遵守各自的许可协议（AGPL 项目修改后需同样开源）。
-# CI trigger
-# Rebuild trigger
+### Public site vs self-host: one variable
+
+`SITE_MODE` decides the shape of the whole site; everything else follows automatically.
+
+| | `SITE_MODE=selfhost` (personal) | `SITE_MODE=public` (public demo) |
+|---|---|---|
+| Login button | Hidden, no OAuth needed | Shown, LINUX DO / GitHub OAuth required |
+| Starred / read / blocklist | Global, stored locally | Isolated per logged-in user |
+| Drive & course categories | **All visible** | Hidden from logged-out visitors |
+| Personal RSS / Telegram bot | Not needed | Every user can bind their own |
+
+`auto` (the default) looks at whether OAuth credentials exist: configured → behaves as `public`, otherwise `selfhost`.
+
+So a self-hosted install needs zero changes as long as OAuth stays empty; a public site just fills in the OAuth credentials and sets `SITE_MODE=public`. You never configure the login switch and category visibility separately — `GUEST_HIDDEN_CATEGORIES` only applies in `public` mode and is ignored under `selfhost`.
+---
+
+## CLI Utilities
+
+```bash
+pnpm tsx src/server/cli.ts sources              # List all 116 sources and run stats
+pnpm tsx src/server/cli.ts collect [sourceId]   # Run collection immediately
+pnpm tsx src/server/cli.ts enable <id...>       # Enable source(s)
+pnpm tsx src/server/cli.ts disable <id...>      # Disable source(s)
+pnpm tsx src/server/cli.ts config <id> <json>   # Update source config JSON
+pnpm tsx src/server/cli.ts reclassify           # Re-run rule classification, evidence guard & dedupe keys
+pnpm tsx src/server/cli.ts ai-review [limit]    # Backfill AI review on pending items
+pnpm tsx src/server/cli.ts daily [--dry-run]    # Run or preview daily digest
+pnpm tsx src/server/cli.ts digests              # List recent daily digest dates
+pnpm tsx src/server/cli.ts stats                # Show per-category statistics
+pnpm tsx src/server/cli.ts diagnose             # Diagnose push filter hits & drops
+pnpm tsx src/server/cli.ts obtain [--all]       # Recompute obtain modes with evidence checks
+```
+## Login-gated collection (Zhihu / Xiaohongshu / Xiaoheihe)
+
+These three sites rely on a logged-in browser session and front-end request signing, so they are collected by `scripts/pw-collect.mjs` using a persistent Chrome profile — on your laptop or on a desktop-equipped remote server.
+
+- **Local loopback login service (recommended)**: run `node scripts/pw-collect.mjs serve`, then click *Scan to log in* under Admin → Data sources, scan with your phone and the collector grabs public posts and pushes them back. You can also copy the Tampermonkey userscript the page offers — no Node/Playwright needed.
+- **Scheduled script on a server**:
+  ```bash
+  PROFILE_DIR=/data/profile SERVER_URL=http://127.0.0.1:8788 HEADLESS=1 INGEST_TOKEN=your_token node scripts/pw-collect.mjs
+  ```
+- **Privacy boundary**: the radar never stores cookies or account credentials; the session lives only in your local `PROFILE_DIR`.
+
+---
+
+## Documentation
+
+Full documentation site: <https://zichuanlan.github.io/freebie-radar/>
+
+- [`docs/deploy.md`](docs/deploy.md) — deployment, FlareSolverr & operations commands
+- [`docs/ai-deploy.md`](docs/ai-deploy.md) — hand deployment to an AI agent, with a verification checklist
+- [`docs/security.md`](docs/security.md) — public deployment, reverse proxy, rate limits & admin isolation
+- [`docs/accounts.md`](docs/accounts.md) — public multi-user mode: LINUX DO / GitHub OAuth, personal Bot / Webhook & RSS
+- [`docs/data-sources.md`](docs/data-sources.md) — the 116 sources and their reachability
+- [`docs/classification.md`](docs/classification.md) — fixed categories, RSS filters, evidence checks & manual overrides
+- [`docs/obtain.md`](docs/obtain.md) — the `free` / `conditional` / `lottery` / `trial` / `promo` / `paid` obtain ladder
+- [`docs/ai.md`](docs/ai.md) — AI semantic review rules and misclassification control
+- [`docs/push.md`](docs/push.md) — multi-route push tiers, timing, dedupe and quiet hours
+- [`docs/workspace-architecture.md`](docs/workspace-architecture.md) — UI pages, URL state, request scoping & component boundaries
+- [`docs/android-assets.md`](docs/android-assets.md) — Android launcher icon layers, adaptive icon and notification small icon rules
+- [`docs/ui-review.md`](docs/ui-review.md) — UI workflows, visual hierarchy & interaction audit
+- [`CHANGELOG.md`](CHANGELOG.md) — release notes
+
+---
+
+## Disclaimer & License
+
+- This project only aggregates, filters and deduplicates publicly available web pages and APIs. It does not store or redistribute copyrighted content and does not provide account sharing; please respect each target site's terms of service and keep crawl rates reasonable.
+- Open source under the [MIT License](LICENSE). If it helps you, a ⭐ star is appreciated!
+- Thanks to [LinuxDo](https://linux.do) and to everyone who reported issues, contributed source adapters or improved the code.
