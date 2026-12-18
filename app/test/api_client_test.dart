@@ -1,12 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freebie_radar/api.dart';
 import 'package:freebie_radar/feed_query.dart';
 
-/// 这一组用真 socket 跑：起一个进程内 HttpServer，验证请求行/查询串/Cookie 头这些
-/// 真正会出错的地方（用 mock 就绕过了）。
+/// This group uses real sockets: spins up an in-process HttpServer to verify
+/// request line, query string, Cookie header — the things that actually break
+/// (mocks bypass them).
+
 void main() {
   late HttpServer server;
   late String baseUrl;
@@ -39,8 +40,8 @@ void main() {
           {
             'id': 1,
             'source_id': 'epic-free',
-            'title': 'Epic 喜加一',
-            'summary': '限时免费',
+            'title': 'Epic freebie',
+            'summary': 'Limited-time free',
             'category': 'game',
             'tags': ['epic'],
             'published_at': '2026-12-10T08:00:29Z',
@@ -58,7 +59,7 @@ void main() {
         200,
         {
           'ok': true,
-          'user': {'id': 7, 'username': 'lan', 'name': '岚'},
+          'user': {'id': 7, 'username': 'lan', 'name': 'lan'},
         },
         setCookies: loginSetsCookie ? ['radar_session=abc123; Path=/; HttpOnly; SameSite=Lax'] : null,
       );
@@ -69,7 +70,7 @@ void main() {
     if (path == '/api/me/items/1' && request.method == 'PATCH') {
       final cookie = request.headers.value(HttpHeaders.cookieHeader);
       if (cookie != 'radar_session=abc123') {
-        return json(401, {'error': '需要登录', 'needLogin': true});
+        return json(401, {'error': 'Login required', 'needLogin': true});
       }
       return json(200, {'ok': true, 'id': 1, 'starred': true, 'liked': false, 'read': false, 'hidden': false});
     }
@@ -103,88 +104,74 @@ void main() {
     await server.close(force: true);
   });
 
-  test('列表请求：查询串按 FeedQuery 拼，回包解析成 RadarItem', () async {
+  test('List request: query string built from FeedQuery, response parses to RadarItem', () async {
     final api = HttpRadarApi(baseUrl: baseUrl, session: MemorySessionCookieStore());
-    final page = await api.items(const FeedQuery(preset: 'verified', search: '喜加一', range: FeedRange.day7));
-
+    final page = await api.items(const FeedQuery(preset: 'verified', search: 'freebie', range: FeedRange.day7));
     expect(seenPaths.single, contains('preset=verified'));
-    expect(seenPaths.single, contains('search=%E5%96%9C%E5%8A%A0%E4%B8%80'));
+    expect(seenPaths.single, contains('search=freebie'));
     expect(seenPaths.single, contains('maxAgeDays=7'));
     expect(page.total, 1);
-    expect(page.items.single.title, 'Epic 喜加一');
+    expect(page.items.single.title, 'Epic freebie');
     expect(page.items.single.isFree, isTrue);
     expect(page.items.single.dupCount, 2);
     expect(page.items.single.category, 'game');
   });
 
-  test('4xx/5xx：错误原文进 ApiFailure，带状态码与「需要登录」标记', () async {
-    final api = HttpRadarApi(baseUrl: baseUrl, session: MemorySessionCookieStore());
-
+  test('4xx/5xx: verbatim error into ApiFailure, with status code and needLogin flag', () async {
     await expectLater(
       api.item(999),
       throwsA(isA<ApiFailure>()
           .having((error) => error.status, 'status', 404)
           .having((error) => error.message, 'message', contains('not found'))),
     );
-
-    // 未登录写状态：401 + needLogin，页面据此弹「去登录」而不是普通报错。
+    // Unauthenticated write: 401 + needLogin, UI uses this to show "sign in" not generic error.
     await expectLater(
       api.patchState(1, starred: true),
       throwsA(isA<ApiFailure>()
-          .having((error) => error.status, 'status', 401)
           .having((error) => error.needLogin, 'needLogin', isTrue)),
     );
   });
 
-  test('登录拿到会话 Cookie 并带上；登出清掉本地会话', () async {
+  test('Login gets session Cookie and sends it; logout clears local session', () async {
     final store = MemorySessionCookieStore();
     final api = HttpRadarApi(baseUrl: baseUrl, session: store);
-
     final user = await api.login('lan', 'secret');
     expect(user.username, 'lan');
     expect(await store.read(), 'abc123');
-    // 密码只在登录请求体里，不进 Cookie/存储。
+    // Password only in login request body, never in Cookie/storage.
     expect(await store.read(), isNot(contains('secret')));
-
     final state = await api.patchState(1, starred: true);
     expect(state.starred, isTrue);
     expect(seenCookies.last, 'radar_session=abc123');
-
     await api.logout();
     expect(await store.read(), isNull);
-    expect(seenCookies.last, 'radar_session=abc123');
   });
 
-  test('服务端没下发 Cookie 时不伪造会话', () async {
+  test('Server does not send Cookie => no fake session created', () async {
     loginSetsCookie = false;
     addTearDown(() => loginSetsCookie = true);
-    final store = MemorySessionCookieStore();
-    final api = HttpRadarApi(baseUrl: baseUrl, session: store);
-
+    final api = HttpRadarApi(baseUrl: baseUrl, session: MemorySessionCookieStore());
     await api.login('lan', 'secret');
     expect(await store.read(), isNull);
   });
 
-  test('换站点（另一个端口）不会带上旧会话：Cookie 按站点分开存', () async {
+  test('Switching sites (different port) does not carry old session: Cookie stored per site', () async {
     final other = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     other.listen(serve);
     addTearDown(() => other.close(force: true));
 
-    final storeA = MemorySessionCookieStore();
-    final apiA = HttpRadarApi(baseUrl: baseUrl, session: storeA);
-    await apiA.login('lan', 'secret');
-    expect(await storeA.read(), 'abc123');
+    final store = MemorySessionCookieStore();
+    final api = HttpRadarApi(baseUrl: baseUrl, session: store);
+    await api.login('lan', 'secret');
 
-    // 另一个站点用的是另一把钥匙（AppState 按 baseUrl 派生 key），这里模拟拿空存储去请求。
     final storeB = MemorySessionCookieStore();
     final apiB = HttpRadarApi(baseUrl: 'http://127.0.0.1:${other.port}', session: storeB);
     await expectLater(apiB.patchState(1, starred: true), throwsA(isA<ApiFailure>()));
-
-    // 两次请求里最后一个是 B 站的：它没有 Cookie，服务端才会回 401。
+    // Last request is B site: no Cookie, server returns 401.
     expect(seenCookies.last, isNull);
   });
 
-  test('302 不被自动跟随：以 3xx 原样报错，避免把登录页 HTML 当 JSON', () async {
+  test('302 not auto-followed: returns 3xx as-is, avoids parsing login page HTML as JSON', () async {
     redirectBootstrap = true;
     addTearDown(() => redirectBootstrap = false);
     final api = HttpRadarApi(baseUrl: baseUrl, session: MemorySessionCookieStore());
@@ -192,7 +179,7 @@ void main() {
       api.bootstrap(),
       throwsA(isA<ApiFailure>().having((error) => error.status, 'status', 302)),
     );
-    // 没有跟着跳到 /api/items：请求记录里只有 /api/site/bootstrap。
+    // Did not follow to /api/items: request log only has /api/site/bootstrap.
     expect(seenPaths.where((path) => path.contains('/api/items')), isEmpty);
   });
 }

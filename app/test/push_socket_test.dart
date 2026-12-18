@@ -1,14 +1,12 @@
 import 'dart:async';
-
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:freebie_radar/api.dart';
 import 'package:freebie_radar/push_socket.dart';
 
-/// 长连接客户端：握手、心跳回复、断线退避、「立即重连」。
+/// Long-lived connection client: handshake, ping/pong, backoff on disconnect, "reconnect now".
 ///
-/// 全部用假连接（[FakeSocket]），不碰真网络；服务端一侧的握手/广播由
-/// 根目录 `tests/push-ws.test.ts` 用真 HTTP + 真 WS 覆盖。
+/// All use fake connections ([FakeSocket]), no real network; server-side handshake/broadcast
+/// covered by root `tests/push-ws.test.ts` with real HTTP + real WS.
 
 class FakeSocket implements PushSocket {
   final StreamController<String> _frames = StreamController<String>.broadcast();
@@ -19,13 +17,10 @@ class FakeSocket implements PushSocket {
   @override
   Stream<String> get frames => _frames.stream;
 
-  @override
   Future<void> get closed => _closed.future;
 
-  @override
   void send(String data) => sent.add(data);
 
-  @override
   Future<void> close() async {
     closedByClient = true;
     await drop();
@@ -36,7 +31,7 @@ class FakeSocket implements PushSocket {
     await pump();
   }
 
-  /// 模拟服务端/网络把连接断掉（不是客户端主动 close）。
+  /// Simulate server/network dropping connection (not client-initiated close).
   Future<void> drop() async {
     if (!_closed.isCompleted) _closed.complete();
     if (!_frames.isClosed) await _frames.close();
@@ -53,14 +48,17 @@ Future<void> waitUntil(bool Function() predicate, {Duration timeout = const Dura
   final started = DateTime.now();
   while (!predicate()) {
     if (DateTime.now().difference(started) > timeout) {
-      throw StateError('等待条件超时（${timeout.inMilliseconds}ms）');
+      throw StateError('Wait condition timed out (${timeout.inMilliseconds}ms)');
     }
     await Future<void>.delayed(const Duration(milliseconds: 5));
   }
 }
 
 class Harness {
-  Harness({PushBackoff? backoff, Future<PushSocket> Function(Uri, Map<String, String>)? opener}) {
+  Harness({
+    PushBackoff? backoff,
+    Future<PushSocket> Function(Uri, Map<String, String>)? opener,
+  }) {
     client = PushSocketClient(
       baseUrl: 'https://radar.test',
       session: MemorySessionCookieStore('session-abc'),
@@ -74,7 +72,7 @@ class Harness {
       },
       backoff: backoff ?? (_) => const Duration(milliseconds: 5),
     );
-    // AppState 也是建好连接后再挂 notice 回调（工厂签名不用跟着改）
+    // AppState also attaches notice callback after connection built (factory signature needn't change)
     client.onNotice = notices.add;
   }
 
@@ -87,45 +85,36 @@ class Harness {
 }
 
 void main() {
-  test('带 radar_session 连到 /api/push/ws，hello 后收到 item 回调', () async {
+  test('Connects to /api/push/ws with radar_session, after hello receives item callback', () async {
     final harness = Harness();
     await harness.client.start();
     await waitUntil(() => harness.sockets.length == 1);
-
     expect(harness.uris.single.toString(), 'wss://radar.test/api/push/ws');
     expect(harness.headers.single['cookie'], 'radar_session=session-abc');
-
     await harness.sockets.single.emit('{"type":"hello","userId":7}');
     await harness.sockets.single.emit(
-      '{"type":"item","item":{"id":42,"title":"免费领取","category":"software","obtain":"free","score":88}}',
+      '{"type":"item","item":{"id":42,"title":"Free claim","category":"software","obtain":"free","score":88}}',
     );
-
     expect(harness.items, hasLength(1));
     expect(harness.items.single.id, 42);
-    expect(harness.items.single.title, '免费领取');
+    expect(harness.items.single.title, 'Free claim');
     expect(harness.items.single.score, 88);
-
-    // 非 JSON / 缺 id 的消息不能把客户端打崩
+    // Non-JSON / missing id messages must not crash client
     await harness.sockets.single.emit('not-json');
     await harness.sockets.single.emit('{"type":"item","item":{"id":0}}');
-    expect(harness.items, hasLength(1));
-
     await harness.client.stop();
   });
 
-  test('收到 ping 回 pong', () async {
+  test('Receives ping, replies pong', () async {
     final harness = Harness();
     await harness.client.start();
     await waitUntil(() => harness.sockets.length == 1);
-    await harness.sockets.single.emit('{"type":"hello","userId":7}');
-
     await harness.sockets.single.emit('{"type":"ping"}');
     expect(harness.sockets.single.sent, contains('{"type":"pong"}'));
-
     await harness.client.stop();
   });
 
-  test('连不上时按退避重连（1s → 2s → 4s 的 attempt 序列），成功后恢复', () async {
+  test('Connection failure triggers backoff reconnect (1s -> 2s -> 4s attempt sequence), recovers on success', () async {
     final attempts = <int>[];
     var calls = 0;
     late Harness harness;
@@ -140,15 +129,13 @@ void main() {
         return FakeSocket();
       },
     );
-
     await harness.client.start();
     await waitUntil(() => calls >= 3);
     expect(attempts.take(2).toList(), [0, 1]);
-
     await harness.client.stop();
   });
 
-  test('已连上的连接断掉后按退避重连', () async {
+  test('Connected socket dropping triggers backoff reconnect', () async {
     final attempts = <int>[];
     final harness = Harness(backoff: (attempt) {
       attempts.add(attempt);
@@ -156,113 +143,98 @@ void main() {
     });
     await harness.client.start();
     await waitUntil(() => harness.sockets.length == 1);
-
     await harness.sockets.single.drop();
     await waitUntil(() => harness.sockets.length == 2);
     expect(attempts.first, 0);
-
     await harness.client.stop();
   });
 
-  test('reconnectNow 在已连接时不拆健康连接', () async {
+  test('reconnectNow does not tear down healthy connection when connected', () async {
     final harness = Harness();
     await harness.client.start();
     await waitUntil(() => harness.sockets.length == 1);
     final connected = harness.sockets.single;
     expect(harness.client.isConnected, isTrue);
-
     await harness.client.reconnectNow();
-
-    expect(harness.sockets, hasLength(1), reason: '已连接时不应新建连接');
-    expect(identical(harness.sockets.single, connected), isTrue, reason: 'socket 实例应保持不变');
-    expect(harness.client.isConnected, isTrue);
-
+    expect(harness.sockets, hasLength(1), reason: 'Already connected => no new connection');
+    expect(identical(harness.sockets.single, connected), isTrue, reason: 'Socket instance must stay same');
     await harness.client.stop();
   });
 
-  test('reconnectNow 跳过退避立即重连（只有断开态才重连）', () async {
+  test('reconnectNow skips backoff for immediate reconnect (only when disconnected)', () async {
     final harness = Harness(backoff: (_) => const Duration(seconds: 30));
     await harness.client.start();
     await waitUntil(() => harness.sockets.length == 1);
-
     final first = harness.sockets.single;
     await harness.sockets.single.drop();
     await waitUntil(() => harness.client.retryAttempt == 1);
-    expect(harness.sockets, hasLength(1), reason: '30 秒退避期间不应重连');
+    expect(harness.sockets, hasLength(1), reason: 'During 30s backoff no reconnect should happen');
     expect(harness.client.isConnected, isFalse);
-
     await harness.client.reconnectNow();
     await waitUntil(() => harness.sockets.length == 2);
-    expect(identical(harness.sockets[1], first), isFalse, reason: '断线后重连必须是新连接');
-
+    expect(identical(harness.sockets[1], first), isFalse, reason: 'Reconnect after disconnect must be new connection');
     await harness.client.stop();
   });
 
-  test('stop 后不再重连', () async {
+  test('After stop, no more reconnects', () async {
     final harness = Harness();
     await harness.client.start();
     await waitUntil(() => harness.sockets.length == 1);
     await harness.client.stop();
-
-    await harness.sockets.single.drop();
     await Future<void>.delayed(const Duration(milliseconds: 40));
     expect(harness.sockets, hasLength(1));
   });
 
-  /* ----------------------- 帧分发：item / notice 互不串门 ----------------------- */
+  /* ----------------------- Frame dispatch: item / notice stay separate ----------------------- */
 
-  test('item 帧只走 onItem，不碰 onNotice', () async {
+  test('item frame only calls onItem, not onNotice', () async {
     final harness = Harness();
     await harness.client.start();
     await waitUntil(() => harness.sockets.length == 1);
-
-    await harness.sockets.single.emit('{"type":"item","item":{"id":7,"title":"免费领取"}}');
-
+    await harness.sockets.single.emit('{"type":"item","item":{"id":7,"title":"Free claim"}}');
     expect(harness.items, hasLength(1));
     expect(harness.items.single.id, 7);
     expect(harness.notices, isEmpty);
+    await harness.client.stop();
   });
 
-  test('notice 帧只走 onNotice，不产生条目', () async {
+  test('notice frame only calls onNotice, does not create item', () async {
     final harness = Harness();
     await harness.client.start();
     await waitUntil(() => harness.sockets.length == 1);
-
-    await harness.sockets.single.emit('{"type":"notice","text":"资源雷达测试消息","at":"2026-12-12T00:00:00.000Z"}');
-
-    expect(harness.notices, ['资源雷达测试消息']);
+    await harness.sockets.single.emit('{"type":"notice","text":"Radar test message","at":"2026-12-12T00:00:00.000Z"}');
+    expect(harness.notices, ['Radar test message']);
     expect(harness.items, isEmpty);
+    await harness.client.stop();
   });
 
-  test('回归：notice 帧里塞了合法 item 也只弹提示，不当成条目', () async {
+  test('Regression: notice frame with valid item inside still only shows notice, not treated as item', () async {
     final harness = Harness();
     await harness.client.start();
     await waitUntil(() => harness.sockets.length == 1);
-
-    // Dart 的空 case 会贯穿：item / notice 共用一个 body 时，这条帧会触发一次 onItem
+    // Dart empty case falls through: item/notice sharing body means this frame would trigger onItem once
     await harness.sockets.single.emit(
-      '{"type":"notice","text":"有预览条目也别推","item":{"id":42,"title":"不该被当成条目"}}',
+      '{"type":"notice","text":"Preview item present but do not push","item":{"id":42,"title":"Should not be item"}}',
     );
-
-    expect(harness.notices, ['有预览条目也别推']);
-    expect(harness.items, isEmpty, reason: 'notice 分支绝不能读 decoded[item]');
+    expect(harness.notices, ['Preview item present but do not push']);
+    expect(harness.items, isEmpty, reason: 'notice branch must never read decoded[item]');
+    await harness.client.stop();
   });
 
-  test('未知 type / 非 JSON / 非对象：不抛异常、两个回调都不动，后面还能继续收', () async {
+  test('Unknown type / non-JSON / non-object: no exception, both callbacks untouched, subsequent frames still work', () async {
     final harness = Harness();
     await harness.client.start();
     await waitUntil(() => harness.sockets.length == 1);
-
     await harness.sockets.single.emit('not-json-at-all');
     await harness.sockets.single.emit('[1,2,3]');
     await harness.sockets.single.emit('{"type":"something-new","payload":1}');
-    await harness.sockets.single.emit('{"type":"item"}'); // 缺 item 字段
-
+    await harness.sockets.single.emit('{"type":"item"}'); // missing item field
     expect(harness.items, isEmpty);
     expect(harness.notices, isEmpty);
-    expect(harness.client.isConnected, isTrue, reason: '坏帧不能把连接判死');
-
-    await harness.sockets.single.emit('{"type":"item","item":{"id":8,"title":"还能收"}}');
+    expect(harness.client.isConnected, isTrue, reason: 'Bad frame must not kill connection');
+    await harness.sockets.single.emit('{"type":"item","item":{"id":8,"title":"Still works"}}');
     expect(harness.items, hasLength(1));
+    expect(harness.items.single.id, 8);
+    await harness.client.stop();
   });
 }

@@ -13,7 +13,7 @@ import 'package:freebie_radar/storage.dart';
 import 'support/fake_api.dart';
 import 'support/fake_links.dart';
 
-/// 宿主页：登录页是 push 出来的（第 2 条路由），登录成功后才 pop 得回去。
+/// Host page: login page is pushed (2nd route), pops back on success.
 class _Host extends StatelessWidget {
   const _Host({this.links, this.openUrl});
 
@@ -29,7 +29,7 @@ class _Host extends StatelessWidget {
             onPressed: () => Navigator.of(inner).push<bool>(
               MaterialPageRoute(builder: (_) => LoginPage(links: links, openUrl: openUrl)),
             ),
-            child: const Text('打开登录页'),
+            child: const Text('Open login page'),
           ),
         ),
       ),
@@ -37,7 +37,7 @@ class _Host extends StatelessWidget {
   }
 }
 
-/// 打开登录页，返回建好的 AppState 与「浏览器被打开过的地址」记录。
+/// Open login page, returns AppState and list of opened browser URLs.
 Future<(AppState, List<Uri>)> pumpLogin(
   WidgetTester tester,
   FakeRadarApi api, {
@@ -51,7 +51,7 @@ Future<(AppState, List<Uri>)> pumpLogin(
     baseUrl: 'http://radar.test',
     apiFactory: (_, _) => api,
     sessionFactory: (_) => MemorySessionCookieStore(),
-    // PKCE verifier 在测试里放内存，不碰 flutter_secure_storage 的平台通道
+    // PKCE verifier kept in memory for tests, avoids flutter_secure_storage platform channel
     verifierFactory: verifierFactory ?? (_) => MemoryPkceVerifierStore(),
   );
   await state.start();
@@ -69,182 +69,182 @@ Future<(AppState, List<Uri>)> pumpLogin(
       ),
     ),
   );
-  await tester.tap(find.text('打开登录页'));
+  await tester.tap(find.text('Open login page'));
   await tester.pumpAndSettle();
   return (state, opened);
 }
 
 void main() {
-  testWidgets('登录页：第三方入口只在站点配置了才出现，账号密码一直在', (tester) async {
+  testWidgets('Login page: third-party entries only when configured, username/password always shown', (tester) async {
     final api = FakeRadarApi()..oauthConfigured = true..githubConfigured = true;
     await pumpLogin(tester, api);
 
-    expect(find.text('用 LINUX DO 登录'), findsOneWidget);
-    expect(find.text('用 GitHub 登录'), findsOneWidget);
+    expect(find.text('Continue with LINUX DO'), findsOneWidget);
+    expect(find.text('Continue with GitHub'), findsOneWidget);
     expect(find.byType(TextField), findsNWidgets(2));
-    expect(find.widgetWithText(FilledButton, '登录'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
   });
 
-  testWidgets('没配第三方登录：不显示走不通的入口，并说明改用账号密码', (tester) async {
-    final api = FakeRadarApi(); // 默认两个都没开
+  testWidgets('No third-party configured: hides broken entries, shows hint to use username/password', (tester) async {
+    final api = FakeRadarApi(); // neither enabled by default
     await pumpLogin(tester, api);
 
-    expect(find.text('用 LINUX DO 登录'), findsNothing);
-    expect(find.text('用 GitHub 登录'), findsNothing);
-    expect(find.textContaining('没有开启第三方登录'), findsOneWidget);
+    expect(find.text('Continue with LINUX DO'), findsNothing);
+    expect(find.text('Continue with GitHub'), findsNothing);
+    expect(find.textContaining('This site has not enabled third-party sign-in'), findsOneWidget);
   });
 
-  testWidgets('点 LINUX DO：系统浏览器打开 app=1 的入口，回调后换成会话并返回', (tester) async {
+  testWidgets('Tap LINUX DO: browser opens app=1 entry, callback exchanges session and returns', (tester) async {
     final api = FakeRadarApi()..oauthConfigured = true;
     final links = FakeAuthLinkSource([
       Uri.parse('radar://auth/callback?code=one-time-code&provider=linuxdo'),
     ]);
     final (state, opened) = await pumpLogin(tester, api, links: links);
 
-    await tester.tap(find.text('用 LINUX DO 登录'));
+    await tester.tap(find.text('Continue with LINUX DO'));
     await tester.pump();
     final openedUrl = opened.single;
     expect(openedUrl.path, '/api/auth/linuxdo/login');
     expect(openedUrl.queryParameters['app'], '1');
-    // PKCE：challenge 必须是 43 字符的 base64url，服务端才收
+    // PKCE: challenge must be 43-char base64url for server to accept
     final challenge = openedUrl.queryParameters['challenge'] ?? '';
     expect(challenge, matches(RegExp(r'^[A-Za-z0-9_-]{43}$')));
-    // 在等浏览器：页面上有明确的状态，不是静默无反应
-    expect(find.textContaining('正在等浏览器'), findsOneWidget);
+    // authorization in your browser: page shows explicit state, not silent
+    expect(find.textContaining('authorization in your browser'), findsOneWidget);
 
-    // 浏览器把 deep link 交回 App：登录页取一次、换会话、pop 回上一页
+    // Browser returns deep link: login page picks it up, exchanges session, pops back
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
 
     expect(api.exchangedCodes, ['one-time-code']);
-    // 兑换时交回的 verifier 与开浏览器时那个 challenge 必须是一对，
-    // 否则服务端（PKCE 校验）会拒，这里在客户端就把这层关系钉住
+    // Verifier returned during exchange must match the challenge from browser launch
     final sentChallenge = base64Url
         .encode(sha256.convert(utf8.encode(api.exchangedVerifiers.single)).bytes)
         .replaceAll('=', '');
     expect(sentChallenge, challenge);
     expect(state.isLoggedIn, isTrue);
-    expect(find.text('用 LINUX DO 登录'), findsNothing, reason: '登录成功后登录页应该关掉了');
+    expect(find.text('Continue with LINUX DO'), findsNothing, reason: 'Login page should close after success');
   });
 
-  testWidgets('回调带 error：把服务端的拒绝翻译成具体原因', (tester) async {
+  testWidgets('Callback with error: translates server rejection to specific reason', (tester) async {
     final api = FakeRadarApi()
       ..oauthConfigured = true
       ..minTrustLevel = 2;
     final links = FakeAuthLinkSource([Uri.parse('radar://auth/callback?error=login-trust')]);
     final (_, _) = await pumpLogin(tester, api, links: links);
 
-    await tester.tap(find.text('用 LINUX DO 登录'));
+    await tester.tap(find.text('Continue with LINUX DO'));
     await tester.pump();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
 
-    expect(api.exchangedCodes, isEmpty, reason: '没有 code 就不该去换会话');
-    expect(find.textContaining('信任等级不够'), findsOneWidget);
-    expect(find.textContaining('2 级'), findsOneWidget);
-    expect(find.textContaining('正在等浏览器'), findsNothing, reason: '不能一直转圈');
+    expect(api.exchangedCodes, isEmpty, reason: 'No code => should not attempt exchange');
+    expect(find.textContaining('trust level too low'), findsOneWidget);
+    expect(find.textContaining('level 2'), findsOneWidget);
+    expect(find.textContaining('authorization in your browser'), findsNothing, reason: 'Should not keep spinning');
   });
 
-  testWidgets('回到 App 却没有回调：提示已取消，并允许重试', (tester) async {
+  testWidgets('Back to app but no callback: shows cancelled and allows retry', (tester) async {
     final api = FakeRadarApi()..oauthConfigured = true;
-    final links = FakeAuthLinkSource(); // 永远没有链接
+    final links = FakeAuthLinkSource(); // never returns a link
     await pumpLogin(tester, api, links: links);
 
-    await tester.tap(find.text('用 LINUX DO 登录'));
+    await tester.tap(find.text('Continue with LINUX DO'));
     await tester.pump();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    // 轮询 5 次 × 200ms，把时间推过去
+    // Poll 5 times x 200ms, advance time
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('已取消第三方登录'), findsOneWidget);
-    expect(find.text('用 LINUX DO 登录'), findsOneWidget, reason: '入口要能再点一次');
+    expect(find.textContaining('Third-party sign-in cancelled'), findsOneWidget);
+    expect(find.text('Continue with LINUX DO'), findsOneWidget, reason: 'Entry should be tappable again');
   });
 
-  testWidgets('换会话失败：显示服务端原文，不停在空白等待态', (tester) async {
+  testWidgets('Session exchange fails: shows server message, does not stay in waiting state', (tester) async {
     final api = FakeRadarApi()..oauthConfigured = true;
     final links = FakeAuthLinkSource([Uri.parse('radar://auth/callback?code=expired&provider=linuxdo')]);
     final (state, _) = await pumpLogin(tester, api, links: links);
 
-    await tester.tap(find.text('用 LINUX DO 登录'));
+    await tester.tap(find.text('Continue with LINUX DO'));
     await tester.pump();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
 
     expect(api.exchangedCodes, ['expired']);
     expect(state.isLoggedIn, isFalse);
-    expect(find.textContaining('登录凭证已过期'), findsOneWidget);
-    expect(find.textContaining('正在等浏览器'), findsNothing);
+    expect(find.textContaining('Login credentials expired'), findsOneWidget);
+    expect(find.textContaining('authorization in your browser'), findsNothing);
   });
 
-  testWidgets('打不开浏览器：直接说清楚，不让用户干等', (tester) async {
+  testWidgets('Browser cannot open: tells user clearly, does not leave them waiting', (tester) async {
     final api = FakeRadarApi()..oauthConfigured = true;
     await pumpLogin(tester, api, browserOpens: false, links: FakeAuthLinkSource());
 
-    await tester.tap(find.text('用 LINUX DO 登录'));
+    await tester.tap(find.text('Continue with LINUX DO'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('打不开浏览器'), findsOneWidget);
-    expect(find.textContaining('正在等浏览器'), findsNothing);
+    expect(find.textContaining('Could not open a browser'), findsOneWidget);
+    expect(find.textContaining('authorization in your browser'), findsNothing);
   });
-  testWidgets('连点两个入口只发起一次授权：一次写入、一次开浏览器（不再互相覆盖 verifier）', (tester) async {
+
+  testWidgets('Rapid taps on two entries: only one auth started (one write, one browser)', (tester) async {
     final api = FakeRadarApi()
       ..oauthConfigured = true
       ..githubConfigured = true;
-    // 让 verifier 的写入挂起，复制「第一次点完还在落盘，用户又点了第二个入口」
+    // Gate verifier write to simulate "first click still writing, user taps second entry"
     final store = GatedVerifierStore();
     final (_, opened) = await pumpLogin(tester, api, verifierFactory: (_) => store, links: FakeAuthLinkSource());
 
-    await tester.tap(find.text('用 LINUX DO 登录'));
+    await tester.tap(find.text('Continue with LINUX DO'));
     await tester.pump();
-    expect(store.writes, 1, reason: '第一次点击已经开始写 verifier');
+    expect(store.writes, 1, reason: 'First click already started writing verifier');
 
-    // 写入还在途时点第二个入口：必须被挡住，不能再去生成第二个 verifier
-    await tester.tap(find.text('用 GitHub 登录'));
+    // Second tap while write in flight: must be blocked, no second verifier
+    await tester.tap(find.text('Continue with GitHub'));
     await tester.pump();
-    expect(store.writes, 1, reason: '第二次点击不该再写一个 verifier');
+    expect(store.writes, 1, reason: 'Second click must not write another verifier');
 
     store.release();
     await tester.pumpAndSettle();
 
-    expect(store.writes, 1, reason: '一次授权只对应一个 verifier');
-    expect(opened.length, 1, reason: '一次授权只该拉起一次浏览器');
-    expect(opened.single.path, '/api/auth/linuxdo/login', reason: '发起的是先点的那条渠道');
+    expect(store.writes, 1, reason: 'One auth = one verifier');
+    expect(opened.length, 1, reason: 'One auth = one browser launch');
+    expect(opened.single.path, '/api/auth/linuxdo/login', reason: 'Launches the first-clicked provider');
     expect(opened.single.queryParameters['challenge'], hasLength(43));
 
-    // 收尾：让 3 分钟的授权超时自然触发，别把定时器留在测试里
+    // Cleanup: let 3-min auth timeout fire naturally
     await tester.pump(const Duration(minutes: 3, seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.textContaining('授权超时'), findsOneWidget);
+    expect(find.textContaining('Authorization timed out'), findsOneWidget);
   });
 
-  testWidgets('发起阶段失败会释放状态：提示原因，再点一次能成功', (tester) async {
+  testWidgets('Auth start fails: releases state, shows reason, retry works', (tester) async {
     final api = FakeRadarApi()..oauthConfigured = true;
     final store = FlakyVerifierStore();
     final (_, opened) = await pumpLogin(tester, api, verifierFactory: (_) => store, links: FakeAuthLinkSource());
 
-    await tester.tap(find.text('用 LINUX DO 登录'));
+    await tester.tap(find.text('Continue with LINUX DO'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('无法保存登录凭据'), findsOneWidget);
-    expect(find.textContaining('正在等浏览器'), findsNothing, reason: '失败后不能停在等待态');
-    expect(opened, isEmpty, reason: '凭据没落盘就不该把浏览器拉起来');
+    expect(find.textContaining('Could not save login credentials'), findsOneWidget);
+    expect(find.textContaining('authorization in your browser'), findsNothing, reason: 'Failure must not leave waiting state');
+    expect(opened, isEmpty, reason: 'No verifier saved => no browser launch');
 
-    // 状态已释放：同一条入口能再点一次，并真的发起授权
-    await tester.tap(find.text('用 LINUX DO 登录'));
+    // State released: same entry can be tapped again and actually starts auth
+    await tester.tap(find.text('Continue with LINUX DO'));
     await tester.pumpAndSettle();
 
     expect(store.writes, 2);
-    expect(opened.length, 1, reason: '重试才拉起浏览器');
-    expect(find.textContaining('无法保存登录凭据'), findsNothing, reason: '重试时旧错误要清掉');
+    expect(opened.length, 1, reason: 'Retry launches browser');
+    expect(find.textContaining('Could not save login credentials'), findsNothing, reason: 'Old error cleared on retry');
 
-    // 同上：等超时自然收尾
+    // Same cleanup: let timeout fire
     await tester.pump(const Duration(minutes: 3, seconds: 1));
     await tester.pumpAndSettle();
   });
 }
 
-/// 写入会挂起，`release()` 之后才完成——用来复制「第一次点击还在落盘」的窗口。
+/// Write gates until release() — simulates "first click still writing to storage".
 class GatedVerifierStore implements PkceVerifierStore {
   final _gate = Completer<void>();
   int writes = 0;
@@ -269,7 +269,7 @@ class GatedVerifierStore implements PkceVerifierStore {
   }
 }
 
-/// 第一次写入直接失败，之后正常——用来验证「失败后状态释放、能重试」。
+/// First write fails, then succeeds — verifies "failure releases state, retry works".
 class FlakyVerifierStore implements PkceVerifierStore {
   int writes = 0;
   String? _value;
@@ -277,7 +277,7 @@ class FlakyVerifierStore implements PkceVerifierStore {
   @override
   Future<void> write(String verifier) async {
     writes += 1;
-    if (writes == 1) throw const ApiFailure('无法保存登录凭据（测试注入）');
+    if (writes == 1) throw const ApiFailure('Could not save login credentials (test injection)');
     _value = verifier;
   }
 
