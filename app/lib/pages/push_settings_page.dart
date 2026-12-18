@@ -505,7 +505,7 @@ class _PushSettingsPageState extends State<PushSettingsPage> {
         style: AppType.micro.copyWith(color: colors.ink400, fontFeatures: AppType.tabular),
       ),
       caption: hasSettings && empty
-          ? 'Selecting none = no filter (all formats), not "push nothing".',
+          ? 'Selecting none = no filter (all formats), not "push nothing".'
           : 'Only selected formats are pushed; unchecking the last one is blocked so a slip does not turn into "push everything".',
       child: Wrap(
         spacing: AppSpace.sm,
