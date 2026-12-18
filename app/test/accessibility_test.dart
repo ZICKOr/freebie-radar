@@ -1,15 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:radar/api.dart';
-import 'package:radar/app_state.dart';
-import 'package:radar/design/tokens.dart';
-import 'package:radar/format.dart';
-import 'package:radar/main.dart';
-import 'package:radar/models.dart';
-import 'package:radar/pages/login_page.dart';
-import 'package:radar/storage.dart';
-import 'package:radar/theme.dart';
-import 'package:radar/widgets/item_tile.dart';
+import 'package:freebie_radar/api.dart';
+import 'package:freebie_radar/app_state.dart';
+import 'package:freebie_radar/design/tokens.dart';
+import 'package:freebie_radar/format.dart';
+import 'package:freebie_radar/main.dart';
+import 'package:freebie_radar/models.dart';
+import 'package:freebie_radar/pages/login_page.dart';
+import 'package:freebie_radar/storage.dart';
+import 'package:freebie_radar/theme.dart';
+import 'package:freebie_radar/widgets/item_tile.dart';
 
 import 'support/fake_api.dart';
 

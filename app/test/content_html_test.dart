@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:radar/content_html.dart';
+import 'package:freebie_radar/content_html.dart';
 
 void main() {
   test('纯文本原样保留换行，不当 HTML 解析', () {

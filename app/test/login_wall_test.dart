@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:radar/api.dart';
-import 'package:radar/app_state.dart';
-import 'package:radar/auth_links.dart';
-import 'package:radar/main.dart';
-import 'package:radar/storage.dart';
+import 'package:freebie_radar/api.dart';
+import 'package:freebie_radar/app_state.dart';
+import 'package:freebie_radar/auth_links.dart';
+import 'package:freebie_radar/main.dart';
+import 'package:freebie_radar/storage.dart';
 
 import 'support/fake_api.dart';
 import 'support/fake_links.dart';

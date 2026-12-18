@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:radar/design/tokens.dart';
-import 'package:radar/models.dart';
-import 'package:radar/theme.dart';
-import 'package:radar/widgets/item_thumb.dart';
-import 'package:radar/widgets/item_tile.dart';
+import 'package:freebie_radar/design/tokens.dart';
+import 'package:freebie_radar/models.dart';
+import 'package:freebie_radar/theme.dart';
+import 'package:freebie_radar/widgets/item_thumb.dart';
+import 'package:freebie_radar/widgets/item_tile.dart';
 
 /// 列表缩略图槽位：有图 / 无图 / 加载失败三种状态必须长得一样。
 ///

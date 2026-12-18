@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:radar/api.dart';
-import 'package:radar/feed_query.dart';
+import 'package:freebie_radar/api.dart';
+import 'package:freebie_radar/feed_query.dart';
 
 /// 这一组用真 socket 跑：起一个进程内 HttpServer，验证请求行/查询串/Cookie 头这些
 /// 真正会出错的地方（用 mock 就绕过了）。
