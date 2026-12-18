@@ -130,16 +130,16 @@ class PushService : Service() {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
             if (manager.getNotificationChannel(CHANNEL_SERVICE) == null) {
                 manager.createNotificationChannel(
-                    NotificationChannel(CHANNEL_SERVICE, "后台提醒", NotificationManager.IMPORTANCE_LOW).apply {
-                        description = "保持消息提醒的常驻通知"
+                    NotificationChannel(CHANNEL_SERVICE, "Background alerts", NotificationManager.IMPORTANCE_LOW).apply {
+                        description = "Ongoing notification that keeps item alerts running"
                         setShowBadge(false)
                     },
                 )
             }
             if (manager.getNotificationChannel(CHANNEL_ITEMS) == null) {
                 manager.createNotificationChannel(
-                    NotificationChannel(CHANNEL_ITEMS, "新条目提醒", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                        description = "有新条目时发通知；点通知直接打开对应条目"
+                    NotificationChannel(CHANNEL_ITEMS, "New item alerts", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                        description = "Notifies you when a new item arrives; tap to open it"
                     },
                 )
             }
@@ -162,7 +162,7 @@ class PushService : Service() {
             val builder = newBuilder(context, CHANNEL_ITEMS)
             builder
                 .setSmallIcon(R.drawable.ic_stat_radar)
-                .setContentTitle(title.ifBlank { "资源雷达" }.take(120))
+                .setContentTitle(title.ifBlank { "Resource Radar" }.take(120))
                 .setContentText(body.take(200))
                 .setStyle(Notification.BigTextStyle().bigText(body.take(600)))
                 .setAutoCancel(true)
@@ -190,14 +190,14 @@ class PushService : Service() {
             val builder = newBuilder(context, CHANNEL_SERVICE)
             builder
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
-                .setContentTitle("资源雷达")
-                .setContentText("保持消息提醒")
+                .setContentTitle("Resource Radar")
+                .setContentText("Item alerts are active")
                 .setContentIntent(open)
                 .setOngoing(true)
                 .addAction(
                     Notification.Action.Builder(
                         Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel),
-                        "关闭提醒",
+                        "Turn off alerts",
                         disable,
                     ).build(),
                 )
