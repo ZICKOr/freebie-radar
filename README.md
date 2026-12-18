@@ -160,3 +160,4 @@ docker compose logs -f --tail 50
 
 同为开源项目，如果你要二次分发或改造它们，请遵守各自的许可协议（AGPL 项目修改后需同样开源）。
 # CI trigger
+# Rebuild trigger
