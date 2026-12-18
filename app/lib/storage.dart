@@ -137,6 +137,18 @@ class LocalPrefs {
 
   Future<void> writeLastSeenPushItemId(int id) => _store.write(_pushLastSeenKey, '$id');
 
+  // Translation settings (device-level preferences).
+  static const _translateEnabledKey = 'translate_enabled';
+  static const _translateTargetLangKey = 'translate_target_lang';
+  static const _translateProviderKey = 'translate_provider';
+
+  Future<bool> readTranslateEnabled() async => (await _store.get(_translateEnabledKey)) == '1';
+  Future<void> writeTranslateEnabled(bool enabled) => _store.write(_translateEnabledKey, enabled ? '1' : null);
+  Future<String?> readTranslateTargetLang() => _store.get(_translateTargetLangKey);
+  Future<void> writeTranslateTargetLang(String lang) => _store.write(_translateTargetLangKey, lang);
+  Future<String?> readTranslateProvider() => _store.get(_translateProviderKey);
+  Future<void> writeTranslateProvider(String provider) => _store.write(_translateProviderKey, provider);
+
   /// 游客已读的条目 id。损坏的旧数据按空集合处理，不让它把首页拖垮。
   Future<Set<int>> readGuestReadIds(String siteKey) async {
     final raw = await _store.get(guestReadKey(siteKey));

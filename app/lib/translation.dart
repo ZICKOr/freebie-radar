@@ -191,9 +191,9 @@ class TranslationManager {
   TranslationService get service => _service;
 
   Future<void> _loadSettings() async {
-    _enabled = (await prefs._store.get('translate_enabled')) == '1';
-    _targetLanguage = await prefs._store.get('translate_target_lang') ?? 'en';
-    _provider = await prefs._store.get('translate_provider') ?? 'none';
+    _enabled = await prefs.readTranslateEnabled();
+    _targetLanguage = await prefs.readTranslateTargetLang() ?? 'en';
+    _provider = await prefs.readTranslateProvider() ?? 'none';
     _initService();
   }
 
@@ -213,17 +213,17 @@ class TranslationManager {
 
   Future<void> setEnabled(bool enabled) async {
     _enabled = enabled;
-    await prefs._store.write('translate_enabled', enabled ? '1' : null);
+    await prefs.writeTranslateEnabled(enabled);
   }
 
   Future<void> setTargetLanguage(String lang) async {
     _targetLanguage = lang;
-    await prefs._store.write('translate_target_lang', lang);
+    await prefs.writeTranslateTargetLang(lang);
   }
 
   Future<void> setProvider(String provider) async {
     _provider = provider;
-    await prefs._store.write('translate_provider', provider);
+    await prefs.writeTranslateProvider(provider);
     _initService();
   }
 
