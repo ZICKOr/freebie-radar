@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   notes:
-    if: github.repository == 'ZiChuanLan/freebie-radar'
+    if: github.repository == 'ZICKOr/freebie-radar'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
