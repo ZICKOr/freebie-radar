@@ -1,0 +1,739 @@
+﻿api.dart:215||    if (patch.isEmpty) throw const ApiFailure('没有要写的推送设置');
+app_config.dart:1||/// 运行时配置。
+app_config.dart:3||  /// 接口地址的编译期默认值。
+app_config.dart:5||  /// 默认指向线上站点；本地调试用 `--dart-define=RADAR_BASE_URL=http://10.0.2.2:8788`（模拟器）
+app_config.dart:6||  /// 或 http://<内网IP>:8788（真机）覆盖，也可在 App 内右上角改。
+app_config.dart:12||  /// 去掉首尾空白与尾部斜杠，避免拼出 `http://host//api/items`。
+app_state.dart:15||/// 创建长连接客户端；测试注入假连接时替换它。
+app_state.dart:22||/// 全局状态：接口地址、站点身份、词表/频道、游客已读、翻译。
+app_state.dart:24||/// 只有「跨页面共享」的东西放这里；一页列表的加载、分页、筛选在 `FeedController`，
+app_state.dart:25||/// 详情页自己的状态在详情页。这样下拉刷新不会牵动别的页面重建。
+app_state.dart:48||  /// 从本地偏好里读接口地址后建状态；读不到就用编译期默认值。
+app_state.dart:66||  /// 启动时把本地存过的接口地址同步过来。
+app_state.dart:68||  /// 先按编译期默认值同步建状态（首帧不用等 prefs），再切到用户改过的地址；
+app_state.dart:69||  /// 没存过就什么都不做，避免白跑一次 `changeBaseUrl`。
+app_state.dart:82||  /// PKCE verifier 按站点分开存：A 站发起的登录不能在 B 站兑换。
+app_state.dart:126||  /// 会话存储的命名空间：用接口地址区分不同站点。
+app_state.dart:139||  /// 上次停留的频道；换设备/重启后接着看。
+app_state.dart:154||  /// 「新条目提醒」开关（设备级）。开着且已登录时才会维持长连接与前台服务。
+app_state.dart:157||  /// 点系统通知要打开的条目 id；由根导航订阅（见 main.dart）。
+app_state.dart:160||  /// 服务端推来的纯提示帧（`notice`）：只用来弹一句提示，没有条目、没有 id。
+app_state.dart:161||  /// 推送设置页订阅它弹 SnackBar；不接 `pushOpenItems`，永远不会跳详情。
+app_state.dart:164||  /// 冷启动时通知点击可能早于订阅者：这里取一次排队的 id。
+app_state.dart:175||  /// 登录墙生效且当前没登录：整站数据都取不到，只能先登录。
+app_state.dart:178||  /// 站点关了登录时，登录入口也没意义。
+app_state.dart:181||  /// 首屏要用的三件事都拿到了才让列表去取数。
+app_state.dart:184||  /// 首次加载：先游客偏好，再站点信息，最后按身份决定要不要拉词表。
+app_state.dart:186||  /// 顺序不能换也不能并行：站点开了登录墙（`LOGIN_REQUIRED=1`）时，未登录访客请求
+app_state.dart:187||  /// `/api/taxonomy` 会被 401，并行拉会让首屏先落到「初始化失败」而不是登录页。
+app_state.dart:200||  /// 启动时的推送状态恢复：开关偏好、通知点击留下的 item id、常驻通知上的「关闭提醒」。
+app_state.dart:206||    // 冷启动前可能连着点了好几条通知：原生侧是队列，这里按顺序取空，
+app_state.dart:207||    // 只取一个会让先点的那条永远打不开。
+app_state.dart:244||  /// 词表只在「不是登录墙下的游客」时才取：
+app_state.dart:245||  /// 那种状态下接口是 401，提前拉等于给自己造一个假错误。
+app_state.dart:255||  /// 重试首屏（详情/列表取数失败时也用它兜一次）。
+app_state.dart:265||  /// 登录成功后刷新身份（`isAdmin`、游客隐藏分类都在 bootstrap 里）。
+app_state.dart:272||  /// 登录之后的收尾：身份与登录墙状态变了，词表可能还一次都没拉过（登录墙下的游客没资格拉）。
+app_state.dart:280||  /// 发起第三方登录：生成 PKCE 凭据、把 verifier 落盘，返回要交给系统浏览器的地址。
+app_state.dart:282||  /// verifier 必须落盘（secure storage）而不是只放内存：系统可能在浏览器授权期间把 App 杀掉，
+app_state.dart:283||  /// 冷启动由 deep link 拉起来时还得把 verifier 交回去换会话。
+app_state.dart:285||  /// 注意这里**不是重入安全的**：两次并发调用会各写一个 verifier，后者覆盖前者。
+app_state.dart:286||  /// 串行化由调用方负责（登录页在第一个 await 之前就置位「正在发起」，连点只会发一次）。
+app_state.dart:293||  /// 第三方登录的最后一步：deep link 里的一次性交接码 + 本地 verifier 换会话。
+app_state.dart:295||  /// 换完必须重新拉 bootstrap：`isAdmin`、游客隐藏分类、登录墙状态都在那份回包里，
+app_state.dart:296||  /// 只把用户对象塞进内存会让「已登录但界面还按游客渲染」。
+app_state.dart:307||  /// 站点要求的 LINUX DO 最低信任等级：只用来把服务端的拒绝写成具体文案。
+app_state.dart:314||      // `HttpRadarApi.logout` 在 finally 里清掉本地 Cookie 后仍会把网络异常抛出来：
+app_state.dart:315||      // 不管请求成没成，本地都已经是登出态，清理必须照做，否则断网退出会把
+app_state.dart:316||      // 旧账号的前台服务与长连接留在后台。
+app_state.dart:318||      // 第一句直接停推送，不用 `_syncPushAlerts()`：它按 `isLoggedIn` 判断，
+app_state.dart:319||      // 而这里 `_bootstrap` 还留着旧用户，调用它等于什么都不做。
+app_state.dart:324||        // `_json` 抛的是 HttpException / SocketException，`_loadBootstrap` 只接了
+app_state.dart:325||        // ApiFailure；拉不到身份就按游客处理，不能让旧账号继续留在界面上。
+app_state.dart:330||        // 登出后如果站点有登录墙，词表就又变成「游客不该取」的状态
+app_state.dart:339||  /// 换接口地址：持久化 + 换一套 API/会话/游客偏好。旧站点的状态一律不沿用。
+app_state.dart:364||   * App 长连接推送（后台服务 + WebSocket + 通知点击）
+app_state.dart:367||  /// 打开/关闭「新条目提醒」：持久化偏好，然后按登录态启停前台服务与长连接。
+app_state.dart:376||  /// 前台恢复时跳过退避立即重连（网络切换同理：WS 出错后本来就会退避重连）。
+app_state.dart:382||  /// 让「前台服务 + 长连接」跟当前身份对齐：登录且开关打开才跑，其余情况全部停掉。
+app_state.dart:388||    // 通知权限被拒 / 前台服务起不来时如实回 false：开关必须跟着回到关闭，
+app_state.dart:389||    // 否则用户会以为「已开启」，实际上一条通知都发不出来。
+app_state.dart:403||    // notice 帧的回调挂在这里而不是工厂签名里：注入假连接的测试不用跟着改，
+app_state.dart:404||    // 而且「谁负责显示」只有一个答案（AppState 的 pushNotices 流）。
+app_state.dart:409||      // 进程被杀期间没有连接：启动时用现有接口补一次「有没有漏」
+app_state.dart:422||  /// 纯提示帧：只转给订阅者弹提示，不碰通知、不记 id、不跳详情。
+app_state.dart:452||  /// 启动兜底：拉一页最新条目，比上次通知过的 id 新就发一条汇总通知（点它打开最新那条）。
+app_state.dart:472||      // 启动兜底失败不阻塞首屏；下次回前台 / 下一次通知会补上
+app_state.dart:481||      // 冷启动：通知点击早于根导航订阅，排队等 main.dart 取
+app_state.dart:497||  /// 来源筛选的下拉数据，成功一次就缓存。
+app_state.dart:512||  /// 条目是否已读：登录用户看服务端，游客看本地。
+app_state.dart:515||  /// 标记已读/未读。返回服务端状态；游客只落本地，返回 null。
+app_state.dart:553||/// 让页面拿到 [AppState]，并在它变化时重建。
+app_state.dart:559||    assert(scope != null, 'AppScope 不在祖先上：页面必须在 RadarApp 之内使用');
+app_state.dart:563||  /// 只想拿对象、不想跟着重建时用（比如按钮回调里）。
+app_state.dart:566||    assert(scope != null, 'AppScope 不在祖先上：页面必须在 RadarApp 之内使用');
+auth_links.dart:11||/// 第三方登录（LINUX DO / GitHub）的 deep link 契约。
+auth_links.dart:13||/// 服务端 `src/server/auth.ts` 的 `appAuthDeepLink()` 造出这个地址：
+auth_links.dart:14||///   - 成功 `radar://auth/callback?code=<一次性交接码>&provider=linuxdo|github`
+auth_links.dart:15||///   - 失败 `radar://auth/callback?error=<login-trust|login-failed|...>`
+auth_links.dart:17||/// 三处必须逐字一致：这里、`android/app/src/main/AndroidManifest.xml` 的 intent-filter、
+auth_links.dart:18||/// 服务端那个函数。改 scheme 等于让已发布的 App 收不到回调。
+auth_links.dart:23||/// 在系统浏览器里打开的授权入口。
+auth_links.dart:25||/// 两个参数都不能省：
+auth_links.dart:26||///   - `app=1` 让服务端把「这次是 App 发起的」写进签名 state Cookie，
+auth_links.dart:27||///     回调页据此跳回 deep link 而不是网页锚点；
+auth_links.dart:28||///   - `challenge` 是 PKCE 的 S256 挑战。`radar://` 这个 scheme 在 Android 上谁都能声明，
+auth_links.dart:29||///     只有把交接码和「发起登录的那台 App」绑起来，码被别人抢走也换不出会话。
+auth_links.dart:35||/// 一对 PKCE 凭据：verifier 留在本地，challenge 发给服务端。
+auth_links.dart:43||/// 生成 PKCE 凭据（RFC 7636 的 S256）。
+auth_links.dart:45||/// verifier = 32 字节随机数的 base64url（43 字符，落在 43~128 的要求内），
+auth_links.dart:46||/// challenge = base64url(sha256(verifier))。服务端按同一算法校验，边长对不上就 401。
+auth_links.dart:56||/// base64url 且不带 `=` 填充：服务端按 43 字符定长校验 challenge。
+auth_links.dart:59||/// PKCE verifier 的存放位置。
+auth_links.dart:61||/// 必须落盘而不是只放内存：系统可能在浏览器授权期间把 App 杀掉，
+auth_links.dart:62||/// 冷启动靠 deep link 拉起来时还得把 verifier 交回去换会话。
+auth_links.dart:66||  /// 取走并清掉（同一条 verifier 不会用第二次）。
+auth_links.dart:70||/// 测试与降级用。
+auth_links.dart:85||/// 走 `flutter_secure_storage`，和会话 cookie 同一层保护（Android Keystore 包钥 + AES-GCM）。
+auth_links.dart:104||/// 只用到 get/write 两个动作，不把整个 storage.dart 拖进来。
+auth_links.dart:134||      // 存不进去不该让登录崩掉：这次还能用，重启后重新登录即可
+auth_links.dart:139||/// 回调地址的解析结果：要么带 code（成功），要么带 error（失败）。
+auth_links.dart:150||/// 不是本站的登录回调就返回 null。
+auth_links.dart:152||/// App 注册了 `radar://` 这个 scheme，别的链接也可能打进来，不能见链接就当登录结果。
+auth_links.dart:166||/// 服务端回调页给的错误锚点 → 用户能看懂的话。
+auth_links.dart:168||/// 这些锚点是 `src/server/auth.ts` 里 `frontendRedirect` / `loginFailure` 传的那几个字符串；
+auth_links.dart:169||/// 客户端只做翻译，不猜原因（信任等级、名额、封禁都只有服务端知道）。
+auth_links.dart:205||/// deep link 的来源。抽成接口是为了 widget 测试能喂假链接、不碰平台通道。
+auth_links.dart:207||  /// 取走并清空待处理的回调地址（同一条链接不会被处理两次）。
+auth_links.dart:211||/// Android 侧由 `MainActivity` 记下 `radar://auth/...`，Dart 这边取一次清一次。
+auth_links.dart:213||/// 刻意不引 `app_links` / `uni_links` 插件：只需要「取一次回调」这一个动作，
+auth_links.dart:214||/// 而本机的 Gradle/AGP 工具链对插件升级很敏感（见 app/README.md 的构建环境注意）。
+auth_links.dart:227||      // 非 Android 平台或测试环境没有这个通道：当作没有回调
+content_html.dart:1||/// 把接口里的摘要/正文渲染成控件。
+content_html.dart:3||/// 为什么不塞 WebView：`summary` / `content` 来自第三方源，里面真的有
+content_html.dart:4||/// `<a href='javascript:;' onclick="...">` 这种残留（NGA 的隐藏内容按钮就是这样被采进来的）。
+content_html.dart:5||/// WebView 渲染等于把外来源的脚本请进 App；这里改成「白名单解析成文本片段」，
+content_html.dart:6||/// 标签只保留加粗/斜体/等宽/链接/列表/引用/图片，其余一律丢标签留文字，
+content_html.dart:7||/// `script/style/iframe/svg` 连内容一起丢。
+content_html.dart:12||/// 一段有样式（可带链接）的文字。
+content_html.dart:27||  /// 只可能是 http/https/mailto：其它协议在解析阶段就被丢掉了。
+content_html.dart:36||/// 一个块级元素。
+content_html.dart:48||/// 解析结果。纯文本输入也走同一套结构，调用方不用分支。
+content_html.dart:54||  /// 输入里有没有被识别成标签：调试与测试用。
+content_html.dart:72||  /// 纯文本：保留换行（服务端已经把 HTML 洗成文本了），整段一起渲染。
+content_html.dart:89||/// 这些元素连内容一起丢：脚本、样式、内嵌文档、表单控件。
+content_html.dart:107||/// 这些标签代表「换一个块」，遇到就先收口当前段落。
+content_html.dart:132||/// 行内样式快照。用「进标签时压栈、出标签时弹栈」而不是布尔量，
+content_html.dart:133||/// 这样 `<b><b>x</b>y</b>` 里外层的加粗不会被内层提前关掉。
+content_html.dart:145||  /// 链接要能置空（`javascript:` 被拒时就是这么用的），所以单独开一个方法，不走 copyWith。
+content_html.dart:157||/// 极简 HTML 解析器：只认标签边界、白名单样式与链接，不建 DOM 树。
+content_html.dart:169||  /// 列表嵌套：true 表示这一层是 `<ol>`。
+content_html.dart:173||  /// `<li>` 打开时记下的块类型，直到这个 li 收口。
+content_html.dart:194||        // 不是合法标签（正文里一个孤零零的 `<`），当文字处理。
+content_html.dart:220||  /// 跳过被禁用的元素：从当前位置找到同名闭合标签，支持同名嵌套。
+content_html.dart:306||        // 先收口再复位：块的类型要在 `_inPre` 还是 true 的时候定下来。
+content_html.dart:358||  /// 追加一段文字到当前块；样式相同的相邻文字合并成一个 span。
+content_html.dart:395||  /// 空白折叠：标签之间的换行/缩进在浏览器里也不显示。
+content_html.dart:399||/// `href/src` 属性值；同名属性重复时取第一个。
+content_html.dart:409||/// 只允许 http / https / mailto：`javascript:`、`data:`、`intent:` 之类一律丢弃。
+content_html.dart:420||/// HTML 实体。服务端 `enrich/normalize.ts` 里也有一份，这里只需要展示用的那几个。
+content_html.dart:455||/// 渲染解析结果。链接点击交给 [onLinkTap]（由页面注入「用外部浏览器打开」）。
+content_html.dart:586||  /// 有序列表的序号：按同层出现顺序数一遍。
+feed_controller.dart:7||/// 一页列表的状态：当前查询、已加载条目、分页、错误。
+feed_controller.dart:9||/// 关键点是「过期响应不能覆盖新结果」：搜索词或频道一变就换一个 [generation]，
+feed_controller.dart:10||/// 回来的响应代次不对直接丢。否则手快连点频道时，先发的慢请求会把后发的快请求顶掉。
+feed_controller.dart:39||  /// 服务端按总条数判断，避免「最后一页刚好满」时还去要下一页。
+feed_controller.dart:42||  /// 条目是否已读由调用方决定（游客看本地记录、登录用户看服务端）。
+feed_controller.dart:44||  /// 换查询条件：重置分页并重取第一页。
+feed_controller.dart:54||  /// 取第一页（下拉刷新也走它）。
+feed_controller.dart:79||  /// 触底加载下一页。已经在加载 / 没有更多 / 处在上一次错误里就不再发请求。
+feed_controller.dart:88||      // 服务端可能因为跨源合并把同一条又发回来，按 id 去重，不让列表里出现两行一样的。
+feed_controller.dart:102||  /// 写个人状态成功后，把本地这一行改掉（不整页重取，滚动位置才不会跳）。
+feed_controller.dart:114||  /// 条目被「关闭」后从当前列表里拿掉：服务端对登录用户已经按 hidden 过滤了，
+feed_controller.dart:115||  /// 本地不删的话这一行会一直留在屏幕上，看起来像没生效。
+feed_query.dart:1||/// `/api/items` 的查询参数拼装。
+feed_query.dart:3||/// 口径与网页端 `src/web/src/lib/feedQuery.ts` 的 `buildFeedQuery` 一致：
+feed_query.dart:4||/// 频道默认值（unexpired / aiOnly / kind / category / excludeCategory …）**不在这里补**，
+feed_query.dart:5||/// 由服务端 `applyChannelQuery` 按运行时频道配置展开——App 自己抄一份就一定会和后台配置漂移。
+feed_query.dart:7||/// 这里只拼用户显式选的东西：preset、搜索词、分类、来源、时间窗、排序、分页。
+feed_query.dart:10||/// 排序。key 必须与 `src/server/routes.ts` 的 `SORTS` 表一致。
+feed_query.dart:12||  newest('newest', '最新收录'),
+feed_query.dart:13||  score('score', '按评分'),
+feed_query.dart:14||  oldest('oldest', '最早收录'),
+feed_query.dart:15||  expiring('expiring', '即将过期');
+feed_query.dart:23||/// 时间窗。`auto` 表示跟随频道默认值（频道自带 `unexpired` / `maxAgeDays`）。
+feed_query.dart:25||  auto('auto', '跟随频道'),
+feed_query.dart:26||  day1('1d', '今天'),
+feed_query.dart:27||  day3('3d', '近 3 天'),
+feed_query.dart:28||  day7('7d', '近 7 天'),
+feed_query.dart:29||  day30('30d', '近 30 天'),
+feed_query.dart:30||  all('all', '不限时间');
+feed_query.dart:37||  /// 天数；`auto` 与 `all` 没有天数。
+feed_query.dart:47||/// 固定视图（不是频道）：由服务端 `FIXED_VIEW_DEFAULTS` 决定查询口径。
+feed_query.dart:48||/// 收藏与已关闭都需要登录，游客点开时 App 会引导登录。
+feed_query.dart:56||  static const starred = FixedView('starred', '我的收藏');
+feed_query.dart:57||  static const hidden = FixedView('hidden', '已关闭');
+feed_query.dart:58||  static const all = FixedView('all', '全部收录', needLogin: false);
+feed_query.dart:70||/// 一页列表请求的完整状态。不可变，改一个字段用 [copyWith]。
+feed_query.dart:83||  /// 频道 key，或固定视图 key（starred / hidden / all）。
+feed_query.dart:93||  /// 搜索词上限与服务端/网页一致（地址栏传 300 字就截断）。
+feed_query.dart:119||  /// 是否带上了「非默认」筛选：用于在筛选按钮上打点。
+feed_query.dart:127||  /// 拼成 GET 参数。键名就是服务端 `c.req.query()` 读的那些。
+feed_query.dart:129||  /// [now] 只给测试注入固定时间用：`since` 必须是一个确定的 ISO 串，
+feed_query.dart:130||  /// 否则每次 build 出来的地址都不同，分页与去重都会失效。
+feed_query.dart:147||    // 与网页端一致：选了天数的同时给 `since` 与 `maxAgeDays`，
+feed_query.dart:148||    // 前者直接过滤列表，后者让服务端的「未过期」判定按同一窗口算。
+feed_query.dart:154||      // 不限时间：仍然要告诉服务端别用频道的保鲜期，否则「不限」被频道默认值顶掉。
+feed_query.dart:161||  /// 查询串（不含 `?`），空参数不带。
+feedback.dart:4||/// 用系统浏览器打开链接（原文/正文里的外链都走这里）。
+feedback.dart:6||/// 返回 false 表示没打开：调用方要把这件事告诉用户，
+feedback.dart:7||/// 不要静默失败——点了没反应比报错更难查。
+feedback.dart:20||/// 提示「这个动作需要登录」，并给一个直达登录页的按钮。
+feedback.dart:33||/// 把一条原文弹出来（错误原文、复制成功都走它）。
+feedback.dart:35||/// 错误不加工：不加「请稍后重试」这类话术，只把服务端/系统说的原样给用户，
+feedback.dart:36||/// 否则排查时看不出到底是连不上、401 还是响应不是 JSON。
+feedback.dart:41||/// 需要「先关页面再弹提示」时用：先把 messenger 抓在手里，pop 之后再调用。
+format.dart:1||/// 时间 / 价格的展示格式。纯函数，方便单测。
+format.dart:4||/// 列表里的时间：一周内说相对时间，更久给日期。
+format.dart:31||/// 价格：0 或空就算免费；服务端没给币种，只显示数字。
+main.dart:29||  /// 测试注入用；为空时按本地偏好现场创建。
+main.dart:50||  /// 前台恢复：后台期间连接可能已被系统或代理掐断，跳过退避立即重连。
+main.dart:67||    // 先同步建一个默认站点的 AppState：首帧就能渲染出 AppScope + MaterialApp，
+main.dart:68||    // 结构从第一帧起保持稳定。否则「先空 MaterialApp、后有状态换 AppScope」会让
+main.dart:69||    // 带 GlobalKey 的 Navigator 被复用，停留在第一帧的启动页（长连接/通知要这个 key）。
+main.dart:73||    // 本地存过别的接口地址再切过去；没存过就是默认值，不额外发请求
+main.dart:79||  /// 冷启动也可能由登录回调的 deep link 触发：浏览器里授权完，系统可能已经把 App 杀了。
+main.dart:80||  /// App 还活着时由登录页自己轮询（见 LoginPage 的 _pollPendingLink），这里只补冷启动这一条。
+main.dart:81||  /// 换失败就静默：用户重新点一次登录即可，没必要在首屏弹一个他没法处理的错误。
+main.dart:90||      debugPrint('登录回调没接上：${error.message}');
+main.dart:102||  /// 订阅「点通知打开条目」：走现有详情页，不新造一套导航。
+main.dart:116||      // 冷启动时首帧可能还没建好 Navigator
+main.dart:126||          // 从通知进来的详情页没有列表上下文，状态改动由详情页自己负责展示
+main.dart:131||      debugPrint('打开推送条目 $id 失败：${error.message}');
+main.dart:152||    // AppScope 必须在 MaterialApp **之上**：push 出来的路由（详情、登录）是 Navigator 的子节点，
+main.dart:153||    // 不是 home 的后代；挂在 home 里面的话，新路由就读不到 AppState。
+main.dart:158||/// 首屏前的分流：加载中 / 初始化失败 / 登录墙 / 正常列表。
+models.dart:1||/// 接口返回的数据结构。字段名与 `src/server/routes.ts` 的 `LIST_COLUMNS` / `shape()`
+models.dart:2||/// 逐字对应，不做本地改名，免得以后对不上。
+models.dart:5||/// 服务端存的是 `Date.toISOString()`（UTC），统一转成本地时区再展示。
+models.dart:16||/// 词表里 key 对应的中文名；查不到就退回 key 本身（分类是新加的时候不至于显示空白）。
+models.dart:25||/// `GET /api/items` 与 `GET /api/items/:id` 的单条福利。
+models.dart:66||  /// 正文快照。列表接口不返回这一列（详情才有），所以详情加载前是 null。
+models.dart:75||  /// 发布时间；源头没给发布时间时退化成首次入库时间。
+models.dart:80||  /// active / ignored / expired / review …… 登录用户关闭条目后服务端会回 ignored。
+models.dart:83||  /// 当前访问者自己的状态（游客恒为 false，服务端对公开站会把全局状态清零）。
+models.dart:89||  /// 「N 个来源」：同一福利被多个源报道时服务端合并后的条数。
+models.dart:93||  /// 列表/详情展示用的时间：优先发布时间。
+models.dart:121||      // SQLite 里 is_free 是 0/1，也可能是 true/false，两种都接受。
+models.dart:178||/// `PATCH /api/me/items/:id` 的回包：只含调用方自己的状态位。
+models.dart:202||/// `GET /api/items` 的一页。
+models.dart:218||      throw const FormatException('响应不是 JSON 对象');
+models.dart:221||    if (items is! List) throw const FormatException('响应里没有 items 数组');
+models.dart:234||/// `/api/taxonomy` 里带 key + 中文名的词表项。
+models.dart:247||/// 运行时频道配置（`settings.channels`）。`visible` 为假的频道不进 tab，
+models.dart:248||/// 但服务端仍按 key 接受 `?preset=`。
+models.dart:276||/// 站点的词表与频道：分类 / 形态 / 获取方式的中文名只从这里取，
+models.dart:277||/// 不在 App 里另抄一份（抄了就会和后台配置漂移）。
+models.dart:291||  /// 可见频道，按服务端下发的 order 排序。
+models.dart:297||  /// 按 key 找频道（含 `visible:false` 的，服务端仍按 key 接受 `?preset=`）。
+models.dart:327||/// `/api/site/bootstrap` 里的当前用户。
+models.dart:354||/// `/api/site/bootstrap`：站点形态、登录开关、当前身份、游客隐藏分类。
+models.dart:374||  /// 公开站对未登录访客隐藏的分类（默认 pan/course）。App 不自己猜这个词表。
+models.dart:377||  /// 站点是否配了 LINUX DO / GitHub 的 OAuth 凭证：没配就不显示对应的登录入口，
+models.dart:378||  /// 免得用户点进去被重定向到一个只有一行错误提示的网页。
+models.dart:382||  /// LINUX DO 最低信任等级：只用来把服务端的拒绝翻译成具体文案。
+models.dart:398||      // 老服务端不发这两个字段：缺省不显示第三方入口（宁可不显示，也别给一个走不通的按钮）
+models.dart:406||/// `/api/sources` 的公开字段，只用来做来源筛选的下拉。
+models.dart:421||/// `/api/me/push` 里 App 端会碰的那几项个人推送设置。
+models.dart:423||/// 字段名与服务端 `PushSettings` 逐字对应，尤其是**即时门槛叫 [instantScore]**：
+models.dart:424||/// `minScore` 只存在于专题路由 `PushRoute`，App 里任何地方都不该出现 `minScore`。
+models.dart:425||/// [batchScore]（攒批门槛）由服务端按「不许高于即时门槛」夹紧，App 不暴露它。
+models.dart:440||  /// 空数组的语义是**不限**（服务端 `checkPushFilter` 对空集合直接放行），
+models.dart:441||  /// 不是「一个都不推」——界面上必须写清楚。
+models.dart:448||  /// 五项筛选口径是否与 [other] 逐项相等（字符串列表按集合比，顺序无关）。
+models.dart:450||  /// 只用来回答「用户是不是还没动过筛选口径」：没动过才在首次开启 App 通知时
+models.dart:451||  /// 顺带复制全站规则（此时没有任何东西可丢）；已经调过阈值的人不替他覆盖。
+models.dart:473||/// `/api/me/push`（GET 与 PATCH 同一个回包形状的公共部分）。
+models.dart:485||  /// PATCH 回执：**本次请求**是否真的把五项规则从全站复制了过来。
+models.dart:486||  /// GET 回包里没有这个字段，恒为 `false`。
+models.dart:489||  /// GET 回包里的出厂默认值；用它判断「用户还没自定义过」。
+models.dart:492||  /// 服务端的真实投递通道（GET 回包的 `channel`）。PATCH 回包没有这个字段时退回
+models.dart:493||  /// [MyPushSettings.deliverVia] —— 服务端里两者就是同一个值。
+models.dart:496||  /// 服务端配置行上的 `enabled`：**不要**用 [MyPushSettings.enabled] 判断，
+models.dart:497||  /// 出厂默认里那一位是 `true`，而「有没有一份开着的配置」只能看 `config.enabled`。
+models.dart:517||/// `GET /api/me/push/preview`：按当前设置试算的命中情况。
+models.dart:519||/// 口径提醒：这是「按规则命中算」的数字，**不等于一定推送** —— 实际还受每小时频控、
+models.dart:520||/// 免打扰时段、攒批与去重影响（服务端 `sendableInstant` / `deferred` 才是真会发的）。
+models.dart:530||  /// 通过规则筛选的条数（`previewUserPush` 的 `matched`）：**不随最低分变**，
+models.dart:531||  /// 因为服务端的 `decide` 是在它之后才跑的。
+models.dart:535||  /// 够格即时推送的条数：最低分一动它就变。
+models.dart:538||  /// 进入攒批的条数（有 `batchIntervalMin` 延迟，不是马上收到）。
+models.dart:541||  /// `caps.batchIntervalMin`：0 = 攒批功能关着（不是「这批没命中」）。
+models.dart:542||  /// 缺失时为 null，界面上按「有攒批」处理，不误报「攒批已关闭」。
+push_notifications.dart:8||/// 一条系统通知的内容。点击它要打开 [itemId] 对应的条目详情。
+push_notifications.dart:17||/// 通知与前台服务的宿主。抽成接口是为了：
+push_notifications.dart:18||///   1. 单元测试注入假实现（不碰 Android 平台通道）；
+push_notifications.dart:19||///   2. 非 Android 平台直接 no-op（本项目只做 Android）。
+push_notifications.dart:21||  /// 起前台服务 + 申请通知权限；返回是否已启动。
+push_notifications.dart:24||  /// 停前台服务（退出登录 / 用户关开关）。
+push_notifications.dart:27||  /// 发一条「新条目」通知（通道「新条目提醒」，用户可单独关）。
+push_notifications.dart:32||  /// 冷启动：上次点通知留下的 item id（取一次就清）。
+push_notifications.dart:35||  /// 用户在常驻通知上点了「关闭提醒」：取一次就清。
+push_notifications.dart:38||  /// App 存活期间点了通知。
+push_notifications.dart:41||  /// 前台服务起停状态（用于 UI 显示）。
+push_notifications.dart:44||  /// App 存活期间点了常驻通知的「关闭提醒」。
+push_notifications.dart:48||/// 平台通道：`top.zichuanlan.radar/push`（MainActivity.kt 与 PushService.kt 那一侧）。
+push_notifications.dart:98||      /* 服务已经停了：不需要让退出登录失败 */
+push_notifications.dart:100||      /* 测试 / 非 Android：no-op */
+push_notifications.dart:114||      // 用户关了通知权限 / 通道被禁用：静默失败，不影响 App 其他功能
+push_notifications.dart:116||      /* 同上 */
+push_notifications.dart:166||/// 非 Android / 测试默认实现。
+push_notifications.dart:170||  /// 冷启动通知点击队列（按点击顺序）；测试用，`pendingItemId` 是旧的单值入口。
+push_notifications.dart:174||  /// 模拟通知权限被拒 / 服务起不来。
+push_notifications.dart:211||  /// 测试用：模拟用户点了通知。
+push_notifications.dart:214||  /// 测试用：模拟用户点了常驻通知上的「关闭提醒」。
+push_notifications.dart:217||  /// 测试用：模拟前台服务起停。
+push_socket.dart:9||/// App 与服务端 `GET /api/push/ws` 的长连接。
+push_socket.dart:11||/// 服务端在**个人推送投递成功**时广播 `{"type":"item","item":{...}}`，
+push_socket.dart:12||/// 全站群推也会发给「在线且没有个人推送配置」的用户；没有第三方推送通道。
+push_socket.dart:14||/// 为什么用 `dart:io` 的 `WebSocket.connect` 而不是再加一个 Flutter 包：
+push_socket.dart:15||/// 只需要「带 Cookie 握手 + 收文本帧 + 发 pong」，标准库够用；`Cookie` 也不能交给
+push_socket.dart:16||/// `HttpClient` 自动处理（本地调试是 http，带 `Secure` 的 Cookie 会被丢掉，见 api.dart）。
+push_socket.dart:18||/// 推送消息里的条目字段与服务端 `PushItemPayload` 逐字对应。
+push_socket.dart:60||/// 一条连接的最小抽象：真实实现是 `dart:io` 的 WebSocket，测试可注入假连接。
+push_socket.dart:62||  /// 服务端发来的文本帧（UTF-8 已解码）。
+push_socket.dart:65||  /// 连接结束（正常关闭或出错）时完成，只完成一次。
+push_socket.dart:73||/// 建立连接；返回前必须已经握手成功（失败直接抛异常，由调用方安排退避重试）。
+push_socket.dart:76||/// 第 [attempt] 次（从 0 开始）重连前要等多久。
+push_socket.dart:121||/// 默认连接器：`radar_session` Cookie 手动塞进握手头，不新增 Flutter 依赖。
+push_socket.dart:127||/// 默认退避：1s → 2s → 4s … 上限 60s，带 ±25% 抖动。
+push_socket.dart:135||/// 长连接客户端：负责握手、心跳回复、断线退避与「立即重连」。
+push_socket.dart:137||/// 不负责通知与落库：收到条目只回调 [onItem]，通知由 Android 前台服务发。
+push_socket.dart:157||  /// 服务端的纯提示帧（`{"type":"notice","text":"…","at":"…"}`）：只该弹一条提示。
+push_socket.dart:159||  /// 它**不是条目**、没有 id，绝不能走 [onItem]，更不能跳详情。可后置赋值：`AppState`
+push_socket.dart:160||  /// 用可注入的工厂建连接，建好之后再把回调挂上来（测试注入的工厂也不用跟着改签名）。
+push_socket.dart:163||  /// 连接状态变化（true=收到服务端 hello）。UI 只用它显示提示，不参与重连决策。
+push_socket.dart:180||  /// 开始连接；重复调用无副作用。
+push_socket.dart:188||  /// 停掉连接并取消待执行的重连。
+push_socket.dart:197||  /// 是否已经有一条握好手的连接（不含正在重连的窗口）。
+push_socket.dart:200||  /// 前台恢复 / 网络切换时立即重连：跳过退避，失败后再回到退避节奏。
+push_socket.dart:202||  /// 已经连着就直接返回：服务端没有离线队列，拆掉健康连接重建的那段空窗
+push_socket.dart:203||  /// 会把广播丢掉。只有断线 / 异常态才需要重连。
+push_socket.dart:218||        // 没有会话就不该建连（服务端会 401）；等登录成功后 App 会再 start 一次
+push_socket.dart:256||        // 握手成功才把退避归零：TCP 连上但服务端不认（401）时不能当成功
+push_socket.dart:262||        // 只有 item 帧才碰 decoded['item']；载荷不合法就静默丢弃（不能当成事件通知）
+push_socket.dart:268||        // 纯提示帧：交给界面弹一句，不产生条目、不触发跳转。
+push_socket.dart:269||        // 这个分支**绝不读 decoded['item']**：服务端将来给 notice 带预览条目也不能走条目那条路。
+push_socket.dart:276||    // 旧连接迟到的关闭事件不能把新连接也一起判死
+storage.dart:8||/// 最小键值存储。抽出来是为了：
+storage.dart:9||///   1. 测试用 [MemoryKeyValueStore] 跑，不依赖平台插件；
+storage.dart:10||///   2. 明文偏好（接口地址、游客已读、上次频道）与敏感数据（会话 ID）分开放。
+storage.dart:17||/// 测试用。
+storage.dart:36||/// `shared_preferences` 落盘：只放非敏感偏好。
+storage.dart:56||/// 会话 ID 走 Android Keystore（flutter_secure_storage）：RSA-OAEP 包密钥 + AES-GCM 存数据。
+storage.dart:58||/// 这里刻意不看设备是否 root、也不做「加一层自己写的加密」——
+storage.dart:59||/// 那只会把真正的密钥再放到明文里。插件不可用时（例如极老设备）读不出就直接当未登录。
+storage.dart:83||      // 存不进去不该让整个 App 崩：这次会话仍然在内存里有效，重启后重新登录即可。
+storage.dart:88||/// 会话 Cookie 的落盘位置（只存 `radar_session` 的值，不存密码）。
+storage.dart:90||/// [key] 按站点（baseUrl）分开：换了接口地址就换一把钥匙，
+storage.dart:91||/// 避免把 A 站的会话带到 B 站去。
+storage.dart:105||/// 本地偏好：接口地址、游客已读、上次停留的频道。
+storage.dart:107||/// 游客的「已读」只在本地（服务端对公开站游客不存个人状态），
+storage.dart:108||/// 收藏 / 关闭需要登录 —— 见 `AppState.toggleStar` / `closeItem`。
+storage.dart:117||  /// 游客已读按站点分开：换接口地址后，A 站的条目 id 在 B 站毫无意义。
+storage.dart:130||  /// 「新条目提醒」开关：设备级偏好，不跟站点走（换站点不应该悄悄开始后台常驻）。
+storage.dart:135||  /// 上一次通过推送通知过的最大条目 id：App 启动时用它判断「有没有漏掉」。
+storage.dart:140||  /// 游客已读的条目 id。损坏的旧数据按空集合处理，不让它把首页拖垮。
+theme.dart:5||/// 深/浅两套主题都从 [AppColors] 显式构造，**不再用 `ColorScheme.fromSeed`**。
+theme.dart:7||/// 种子色方案会把整页染成一片发灰发绿（`surface` / `surfaceContainer` 全是种子色
+theme.dart:8||/// 的派生色），和 `DESIGN.md` 的「纯白画布 + 1px 冷灰细线」不是一回事。这里只让
+theme.dart:9||/// Material 组件吃到我们给的那几个颜色，剩下的视觉层次由页面自己用细线表达。
+theme.dart:18||    // accent 在浅色是深靛蓝、深色是亮靛蓝，两种情况都配 onBrand 才读得清。
+theme.dart:42||    // 只有 pageTitle / itemTitle 两档大标题，其余全部落在 11–17 之间。
+theme.dart:69||    // 水波纹统一走 accent 低透明：默认的 M3 primary 波纹在炭黑按钮/靛蓝
+theme.dart:70||    // 频道条上会闪出一片扎眼的亮色。
+theme.dart:77||    // 卡片：零阴影、不叠 surfaceTint，层次交给 1px line。
+design\tokens.dart:3||/// 设计系统常量：颜色 / 间距 / 圆角 / 字阶。
+design\tokens.dart:5||/// 取值来自仓库根 `DESIGN.md`（和 Web 端同一套语言），App 只负责把它搬到
+design\tokens.dart:6||/// 390dp 宽的屏上。三条硬约束，改这里之前先想清楚：
+design\tokens.dart:8||/// 1. 层次靠 1px `line` 细线，静态面板零阴影；
+design\tokens.dart:9||/// 2. 间距只从 [AppSpace] 的六档里取；
+design\tokens.dart:10||/// 3. 字号只从 [AppType] 里取——正文最小 14，`meta` / `micro` 不算正文。
+design\tokens.dart:38||  /// 页面底、事实卡底。
+design\tokens.dart:41||  /// 列表与卡片底。
+design\tokens.dart:44||  /// 搜索框底、骨架块、次级区块。
+design\tokens.dart:47||  /// 标题色（浅色主题下是最深的墨）。
+design\tokens.dart:50||  /// 正文强调、来源名。
+design\tokens.dart:53||  /// 正文。
+design\tokens.dart:56||  /// 已读标题、次级说明。
+design\tokens.dart:59||  /// 元信息、时间戳（对比度 ≥4.5:1）。
+design\tokens.dart:62||  /// 最淡的图标/占位（空态图标、未收藏星标）。
+design\tokens.dart:65||  /// 1px 分隔线、描边。
+design\tokens.dart:68||  /// 输入框描边。
+design\tokens.dart:71||  /// 主按钮底。
+design\tokens.dart:74||  /// 主按钮字色。
+design\tokens.dart:77||  /// 未读点、链接、激活态图标。
+design\tokens.dart:80||  /// 激活底（频道选中、未读行微底）。
+design\tokens.dart:83||  /// 「免费」「已领」语义。
+design\tokens.dart:87||  /// 兑换码、临期提醒。
+design\tokens.dart:91||  /// 关闭 / 危险操作。
+design\tokens.dart:92||  /// 关闭 / 危险操作。
+design\tokens.dart:96||  /// 列表缩略图槽的淡底（无图 / 加载失败时的类别符号底）。
+design\tokens.dart:97||  /// 深色比 `surfaceSubtle` 再抬一档，否则和行底几乎同色。
+design\tokens.dart:125||  /// 深色不是把浅色反过来：底色抬到 #0B0D12（不用纯黑），
+design\tokens.dart:126||  /// 「浅底深字」的 chip 一律换成 14% 透明同色底 + 亮字。
+design\tokens.dart:156||/// 间距刻度。页面左右内边距 [lg]，区块之间 [md] 或 [xl]，卡片内 [lg]。
+design\tokens.dart:165||  /// 列表行的上下内边距：从 12 压到 10 换首屏密度。
+design\tokens.dart:169||/// 圆角只有三档；状态点、头像圈用全圆。
+design\tokens.dart:180||/// 字阶。除这几档外不出现别的字号（详情页条目标题 20 是唯一例外，
+design\tokens.dart:181||/// 它是「内容标题」不是页面标题，见 [itemTitle]）。
+design\tokens.dart:185||  /// 页面大标题。
+design\tokens.dart:188||  /// 详情页条目标题。
+design\tokens.dart:191||  /// AppBar 标题、账号名、详情页来源名。
+design\tokens.dart:194||  /// 列表标题（未读）。
+design\tokens.dart:197||  /// 列表标题（已读）。
+design\tokens.dart:200||  /// 设置项、表单控件里的一级文字。
+design\tokens.dart:203||  /// 一般正文、设置项说明。
+design\tokens.dart:206||  /// 需要被当成按钮/强调的一行正文。
+design\tokens.dart:209||  /// 详情页正文长文。
+design\tokens.dart:212||  /// 来源 · 分类 · 时间这类元信息。
+design\tokens.dart:215||  /// 分组名、事实卡的 label。
+design\tokens.dart:218||  /// 计数、徽标、相对时间。
+pages\feed_page.dart:20||/// 首屏：频道条 + 搜索 + 筛选 + 列表。
+pages\feed_page.dart:22||/// 频道不写死在 App 里，全部来自 `/api/taxonomy` 的运行时频道配置；
+pages\feed_page.dart:23||/// 频道默认查询口径（真福利只要近 7 天、网盘只看 pan/course ……）也由服务端按 `preset` 展开，
+pages\feed_page.dart:24||/// 这里只负责把用户显式选的条件拼进查询串。
+pages\feed_page.dart:39||  /// 每个频道一个 GlobalKey：选中项要能被滚进视口（首帧进入时也一样）。
+pages\feed_page.dart:57||    // 首帧就把上次停留的频道滚进视口：横向滚走的频道条会让用户以为没选中。
+pages\feed_page.dart:63||  /// 上次停留的频道；不在当前频道配置里就落到第一个可见频道。
+pages\feed_page.dart:87||  /// 登录/登出后服务端的个人状态口径变了，重取一次列表。
+pages\feed_page.dart:91||    // 收藏/已关闭这两个固定视图只对登录用户有意义，登出后回到默认频道。
+pages\feed_page.dart:119||    // 先把选中项滚进视口再取数：等 `updateQuery` 的响应回来才滚动的话，
+pages\feed_page.dart:120||    // 慢网络下用户会盯着一排「没选中」的频道等好几秒。
+pages\feed_page.dart:127||  /// 把某个频道滚进视口并留出两侧余量；已经可见时几乎只是原地微调。
+pages\feed_page.dart:131||    // 页面可能在这一帧之内被换掉（换接口地址会换整棵 FeedPage），
+pages\feed_page.dart:132||    // 滚动动画中途被销毁是正常的，不需要把异常抛到 zone 里。
+pages\feed_page.dart:143||    // 输入停 350ms 再发请求：逐字请求会把后端打满，而且响应顺序还可能乱。
+pages\feed_page.dart:167||      // 登录页里已经刷新过 bootstrap，这里把列表按新身份重取。
+pages\feed_page.dart:172||  /// 账号入口：真正的页面（登录 / 退出 / 提醒 / 接口地址 / 关于都在里面）。
+pages\feed_page.dart:178||    // 收藏/已关闭是固定视图：在「我的」里点了就回列表并切过去，
+pages\feed_page.dart:179||    // 复用同一个 _selectPreset，不另造一套导航。
+pages\feed_page.dart:190||      showLoginPrompt(context, action: '收藏', onLogin: _openLogin);
+pages\feed_page.dart:200||        showLoginPrompt(context, action: '收藏', onLogin: _openLogin);
+pages\feed_page.dart:246||            tooltip: '我的',
+pages\feed_page.dart:253||      // 整块 body 跟着 controller 重建：频道条的选中态、搜索框、列表都读同一个 query，
+pages\feed_page.dart:254||      // 只包列表的话切频道后频道条高亮会停在旧频道上（看起来像没切）。
+pages\feed_page.dart:272||  /// 紧凑药丸：高 32、圆角 8，整条区域 44 高（触控够高），选中项滚进视口。
+pages\feed_page.dart:277||      // 固定视图：口径由服务端 FIXED_VIEW_DEFAULTS 决定，不是频道。
+pages\feed_page.dart:283||    // 药丸视觉高度是 32×scale，上下各留 6 给热区；整条高度取 max(44, 药丸 + 12)，
+pages\feed_page.dart:284||    // 1.0× 正好 44（视觉 32 / 触控 44），放大字号时整条跟着长高，不截断药丸。
+pages\feed_page.dart:320||      // TalkBack 要能念出「当前频道」：只给 InkWell 的话读屏只知道它可点。
+pages\feed_page.dart:328||        // 外层是热区（≥44），药丸本体只有 32×scale，视觉不再被热区撑胖。
+pages\feed_page.dart:335||              // 写死高度（不再用 alignment）：alignment 会让容器撑满外层热区，
+pages\feed_page.dart:336||              // 1.0× 时药丸就变成 44 高，设计稿的 32 丢掉。
+pages\feed_page.dart:370||          // 热区 44×44（见 delta A 的触控下限），视觉方块仍是 40×40。
+pages\feed_page.dart:375||              message: '筛选',
+pages\feed_page.dart:396||                      // 有筛选时只点一个小圆点，不再挂数字 Badge。
+pages\feed_page.dart:444||                hintText: '搜索标题与摘要',
+pages\feed_page.dart:451||              message: '清空',
+pages\feed_page.dart:468||    // 首屏（还没有任何条目）才铺骨架：切频道/下拉刷新时保留旧行，
+pages\feed_page.dart:469||    // 骨架闪一下比看见旧数据更难看。
+pages\feed_page.dart:475||        title: '加载失败',
+pages\feed_page.dart:523||          child: TextButton(onPressed: _controller.loadMore, child: const Text('加载更多')),
+pages\feed_page.dart:531||          '已经到底了 · 共 ${_controller.total} 条',
+pages\feed_page.dart:538||  /// 空列表不等于出错：可能是频道本身没内容，也可能是这个频道的分类对游客隐藏。
+pages\feed_page.dart:556||          allHidden ? '这个频道的内容对未登录访客不公开' : '没有匹配的条目',
+pages\feed_page.dart:563||              ? '站点把「${hidden.join('、')}」这几类内容对游客隐藏了，登录后可见。'
+pages\feed_page.dart:564||              : '换个频道、清掉筛选条件，或者下拉刷新试试。',
+pages\feed_page.dart:570||          Center(child: FilledButton(onPressed: _openLogin, child: const Text('登录'))),
+pages\feed_page.dart:580||              label: const Text('清空筛选'),
+pages\filter_sheet.dart:7||/// 筛选面板：时间窗、排序、分类、来源。
+pages\filter_sheet.dart:9||/// 只改「显式筛选」，频道默认口径仍然由服务端按 preset 决定——
+pages\filter_sheet.dart:10||/// 所以这里没有「形态 / 获取方式」这类跟随频道的项，避免和频道默认值打架。
+pages\filter_sheet.dart:21||  /// 来源列表由面板自己去 [AppState] 里取：如果让调用方把快照传进来，
+pages\filter_sheet.dart:22||  /// 数据回来时这个快照不会更新，面板会永远停在「正在读取来源列表…」。
+pages\filter_sheet.dart:97||                  Text('筛选', style: theme.textTheme.titleMedium),
+pages\filter_sheet.dart:99||                  TextButton(onPressed: _reset, child: const Text('重置')),
+pages\filter_sheet.dart:108||                  _sectionTitle(theme, '时间窗'),
+pages\filter_sheet.dart:122||                  _sectionTitle(theme, '排序'),
+pages\filter_sheet.dart:136||                  _sectionTitle(theme, '分类'),
+pages\filter_sheet.dart:156||                  _sectionTitle(theme, '来源'),
+pages\filter_sheet.dart:179||                  child: FilledButton(onPressed: _apply, child: const Text('应用筛选')),
+pages\filter_sheet.dart:197||            Text('正在读取来源列表…', style: theme.textTheme.bodySmall),
+pages\filter_sheet.dart:206||      decoration: const InputDecoration(labelText: '来源', isDense: true),
+pages\filter_sheet.dart:208||        const DropdownMenuItem<String?>(value: null, child: Text('全部来源')),
+pages\item_detail_page.dart:15||/// 详情页对列表的回写：状态变了就立刻同步回列表，不靠返回时传值
+pages\item_detail_page.dart:16||/// （返回键是系统行为，拿不到结果就容易丢）。
+pages\item_detail_page.dart:19||/// 条目详情：标题、事实卡、正文、兑换码、AI 判定理由，
+pages\item_detail_page.dart:20||/// 以及收藏 / 已读 / 关闭三个个人状态动作。
+pages\item_detail_page.dart:22||/// 正文用 [RichContentView] 渲染：不塞 WebView，外来 HTML 只按白名单取样式。
+pages\item_detail_page.dart:31||  /// 列表里那一行（摘要被截到 200 字），进页面后再拉一次完整详情。
+pages\item_detail_page.dart:35||  /// 打开外部链接；测试里注入替身，正式运行时用系统浏览器。
+pages\item_detail_page.dart:78||  /// 拉完整详情（列表接口把摘要截到 200 字，正文快照也只有详情才有）。
+pages\item_detail_page.dart:111||        showLoginPrompt(context, action: '这个操作', onLogin: _openLogin);
+pages\item_detail_page.dart:125||      // 登录后重新拉一次：收藏/已读状态现在是服务端的了。
+pages\item_detail_page.dart:134||        showLoginPrompt(context, action: '收藏', onLogin: _openLogin);
+pages\item_detail_page.dart:160||        showLoginPrompt(context, action: '关闭条目', onLogin: _openLogin);
+pages\item_detail_page.dart:163||      // 先把 messenger 抓在手里：pop 之后这个 context 已经不在树上了。
+pages\item_detail_page.dart:170||      showMessageOn(messenger, '已关闭这条，可在「已关闭」频道里找回');
+pages\item_detail_page.dart:177||      showMessage(context, '这条没有原文链接（只有摘要与正文快照）');
+pages\item_detail_page.dart:184||      showMessage(context, '没有应用能打开这个链接：\n$url');
+pages\item_detail_page.dart:202||    if (!ok && mounted) showMessage(context, '没有应用能打开这个链接：\n$url');
+pages\item_detail_page.dart:220||            tooltip: '重新载入详情',
+pages\item_detail_page.dart:249||                // 竖版活动图用 topCenter 裁：从顶部开始才看得到标题，不是中间那块。
+pages\item_detail_page.dart:277||            _sectionLabel(colors, '原文链接'),
+pages\item_detail_page.dart:295||  /// 分类 / 形态 / 时间 + 个人状态，一行元信息（时间不再占事实卡的位置）。
+pages\item_detail_page.dart:301||      if (read) '已读',
+pages\item_detail_page.dart:302||      if (_item.isHidden) '已关闭',
+pages\item_detail_page.dart:304||    // 每段都是独立 Text：状态词（已读 / 已关闭）要能被单独读到，
+pages\item_detail_page.dart:305||    // 拼成一整串之后「已读」就只剩语义、没有独立的文字节点了。
+pages\item_detail_page.dart:319||  /// 事实卡：获取方式 / 价值 / 评分 / 截止时间，有哪个显示哪个。
+pages\item_detail_page.dart:323||      if (_item.obtain != null) ('获取方式', taxonomy?.labelOfObtain(_item.obtain) ?? _item.obtain!),
+pages\item_detail_page.dart:325||        ('价值', '免费')
+pages\item_detail_page.dart:327||        ('价格', formatPrice(price)),
+pages\item_detail_page.dart:328||      if (_item.score != null) ('评分', '${_item.score}'),
+pages\item_detail_page.dart:329||      if (_item.expiresAt != null) ('截止时间', formatDate(_item.expiresAt!)),
+pages\item_detail_page.dart:338||      // 3 格以上等分（横平竖直好扫），只剩 2 格时按内容宽度排：
+pages\item_detail_page.dart:339||      // 两格各占半屏会在中间留一大块空洞，看着像没加载完。
+pages\item_detail_page.dart:344||  /// 等分三列，超过 3 格换行。
+pages\item_detail_page.dart:361||  /// 少于 3 格：每格按内容宽度排，最小 96 宽，列间距 24。
+pages\item_detail_page.dart:397||  /// 标签不再套灰药丸，一行靛蓝文字；超过 6 个只显示前 6 个 + 余量。
+pages\item_detail_page.dart:438||                    if (mounted) showMessage(context, '已复制：${_item.codes[index]}');
+pages\item_detail_page.dart:440||                  child: const Text('复制'),
+pages\item_detail_page.dart:450||  /// AI 判定：默认收起，展开才显示理由（本地状态，不写回 AppState）。
+pages\item_detail_page.dart:452||  /// 判定的结论（保留 / 剔除）在 App 侧没有字段可读——`RadarItem` 只解析了
+pages\item_detail_page.dart:453||  /// `ai.reason`。要显示结论得改 `models.dart`，属于业务数据边界，本次不动。
+pages\item_detail_page.dart:470||                  Text('AI 判定', style: AppType.bodyStrong.copyWith(color: colors.ink950)),
+pages\item_detail_page.dart:473||                    _aiExpanded ? '收起' : '判定理由',
+pages\login_page.dart:11||/// 登录页：LINUX DO / GitHub 两个第三方入口 + 本站账号密码。
+pages\login_page.dart:13||/// 服务端只做登录不做注册（本地账号由站长在后台创建，OAuth 新用户走邀请码/名额准入），
+pages\login_page.dart:14||/// 密码只跟着这一次请求走，不落盘。
+pages\login_page.dart:16||/// 第三方登录为什么要绕一圈浏览器：OAuth 的授权页必须由第三方域名承载，App 内嵌
+pages\login_page.dart:17||/// WebView 拿 token 既过不了应用商店审核，也会把用户凭据暴露给 App 进程。所以这里
+pages\login_page.dart:18||/// 用系统浏览器打开授权入口，服务端回调成功后 302 回 `radar://auth/callback`，
+pages\login_page.dart:19||/// App 拿一次性交接码换会话 Cookie（见 `src/server/auth.ts` 的 `/api/auth/app/exchange`）。
+pages\login_page.dart:23||  /// 测试注入：deep link 来源。为空时用平台通道。
+pages\login_page.dart:26||  /// 测试注入：打开浏览器的动作。返回 false 表示没打开。
+pages\login_page.dart:34||  /// 授权超时：超过这个时间没收到回调就放弃等待（浏览器被切走、页面卡住都算）。
+pages\login_page.dart:43||  /// 正在等哪个渠道的回调；为空表示没有进行中的第三方登录。
+pages\login_page.dart:67||    // 从浏览器回到 App 的瞬间取一次，别等用户手动点刷新。
+pages\login_page.dart:76||      setState(() => _error = '请输入用户名与密码');
+pages\login_page.dart:103||    // 「正在发起授权」必须在**第一个 await 之前**同步置位：
+pages\login_page.dart:104||    // 连点两个入口时，第二次点击要在这里就被挡住。否则两次各自生成 verifier 落盘，
+pages\login_page.dart:105||    // 存储里只剩最后一个，先回来的那条授权会因为 verifier 对不上被服务端拒掉，
+pages\login_page.dart:106||    // 用户看到的是莫名其妙的「登录失败」。
+pages\login_page.dart:112||    // PKCE：先让 AppState 生成 verifier 并落盘，再拿它算出的 challenge 去开浏览器
+pages\login_page.dart:118||      // 凭据没存成 / 地址没拼出来：把状态放回去，让用户能重试
+pages\login_page.dart:125||    // 等落盘期间用户点了「取消」：凭据已经写好，但不要再把浏览器拉起来
+pages\login_page.dart:133||        _error = '授权超时：3 分钟内没有收到回调，请重新登录。';
+pages\login_page.dart:143||        _error = '打不开浏览器：请检查系统里是否装了浏览器，或改用账号密码登录。';
+pages\login_page.dart:148||  /// 取一次 deep link。刚回到前台时系统可能还没把 Intent 交过来，所以轮询几次；
+pages\login_page.dart:149||  /// 都没拿到就按「取消了」处理——继续假装在等会让用户一直看转圈。
+pages\login_page.dart:167||        _error = '已取消第三方登录：没有收到授权结果。';
+pages\login_page.dart:215||      _error = '已取消第三方登录。';
+pages\login_page.dart:232||      appBar: AppBar(title: const Text('登录')),
+pages\login_page.dart:236||          Text('登录后可以跨设备同步', style: theme.textTheme.titleMedium),
+pages\login_page.dart:239||            '收藏、已读、关闭都会记在账号上；不登录也能浏览，已读只存在这台设备里。',
+pages\login_page.dart:248||                child: Text('站点当前已关闭登录，无法在这里登录。', style: theme.textTheme.bodyMedium),
+pages\login_page.dart:254||                '第三方账号（和网站同一个登录态）',
+pages\login_page.dart:265||                  label: Text('用 ${_providers[provider]} 登录'),
+pages\login_page.dart:276||                      '或者用账号密码',
+pages\login_page.dart:288||                  '这个站点没有开启第三方登录，请用账号密码登录。',
+pages\login_page.dart:297||              decoration: const InputDecoration(labelText: '用户名', border: OutlineInputBorder()),
+pages\login_page.dart:307||              decoration: const InputDecoration(labelText: '密码', border: OutlineInputBorder()),
+pages\login_page.dart:314||                  : const Text('登录'),
+pages\login_page.dart:329||                        '正在等浏览器里完成 ${_providers[_awaiting]} 授权…\n授权完会自动回到 App。',
+pages\login_page.dart:333||                    TextButton(onPressed: _cancelPending, child: const Text('取消')),
+pages\login_page.dart:341||            Text('登录失败：', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+pages\login_page.dart:358||            '接口地址：${state.baseUrl}',
+pages\push_settings_page.dart:11||/// 个人设置里的「新条目提醒」。
+pages\push_settings_page.dart:13||/// 这一页只做三件事：开关（起 Android 前台服务 + 维持 `GET /api/push/ws` 长连接）、
+pages\push_settings_page.dart:14||/// 内容子集（形态 / 分类 / 最低分），以及两个不写设置的按钮（试算、复制全站规则）。
+pages\push_settings_page.dart:16||/// 判定逻辑与阈值一律在服务端：App 只把用户的选择 PATCH 上去，再按**回包**回填 ——
+pages\push_settings_page.dart:17||/// 服务端会夹紧 `batchScore ≤ instantScore`，也会在复制全站规则时整份覆盖五项。
+pages\push_settings_page.dart:19||/// 字段名：即时门槛是 `instantScore`（`minScore` 只存在于专题路由 `PushRoute`，App 不碰）；
+pages\push_settings_page.dart:20||/// `batchScore`（攒批门槛）由服务端夹紧，这里不暴露。
+pages\push_settings_page.dart:24||  /// 6 种形态全部露出：抽奖 / 试用 / 推广不许因为「不够干净」被藏起来。
+pages\push_settings_page.dart:27||  /// 词表拿不到时的兜底中文名（正常一律用 `/api/taxonomy` 的 obtains）。
+pages\push_settings_page.dart:29||    'free': '直接白嫖',
+pages\push_settings_page.dart:30||    'conditional': '有条件',
+pages\push_settings_page.dart:31||    'lottery': '抽奖',
+pages\push_settings_page.dart:32||    'trial': '试用/限时',
+pages\push_settings_page.dart:33||    'promo': '推广/广告',
+pages\push_settings_page.dart:34||    'paid': '需付费',
+pages\push_settings_page.dart:55||  /// 服务端当前的投递通道（GET 回包的 `channel`，PATCH 回包退回 `settings.deliverVia`）。
+pages\push_settings_page.dart:58||  /// 服务端配置行上的开关键（`config.enabled`）。别拿 `settings.enabled`：出厂默认是 true。
+pages\push_settings_page.dart:61||  /// 最近一次 PATCH 的失败：需要按 `code`（如 `channel_locked`）自救的流程用它。
+pages\push_settings_page.dart:70||  /// 服务端「开着推送换通道」被拒时的错误码（`{error, code}`），用来触发「关 → 切 → 开」自救。
+pages\push_settings_page.dart:73||  /// 控件只有在「已登录 + 已经拿到服务端设置」时才可操作：
+pages\push_settings_page.dart:74||  /// 拿一份假数据让用户改，改完再 PATCH 回去，比禁用更糟。
+pages\push_settings_page.dart:82||    // notice 帧（服务端「测试消息」用它）只该弹一句提示：不是条目、不跳详情。
+pages\push_settings_page.dart:99||      // 未登录不发请求：服务端只会回 401，刷新一次错误没有意义
+pages\push_settings_page.dart:133||  /// PATCH 之后一律按回包回填：服务端会夹紧阈值、也会整份覆盖复制的五项。
+pages\push_settings_page.dart:135||  /// [report] 为 false 时不弹错误 —— 需要按错误码（如 `channel_locked`）自己处理的流程用。
+pages\push_settings_page.dart:145||      // 连续拖滑块时只采纳最后一次回包，先到的旧值不能把新值盖回去
+pages\push_settings_page.dart:147||      // 已经看过试算的话顺手刷新，让「命中 N 条」跟着新设置变
+pages\push_settings_page.dart:161||      showMessage(context, '先登录再配置推送');
+pages\push_settings_page.dart:171||  /// 开启提醒。
+pages\push_settings_page.dart:173||  /// 服务端的通道护栏是「开着推送不许换通道」（任何方向），所以换通道必须拆成两步：
+pages\push_settings_page.dart:174||  /// **先关 → 再切 → 再开**，每一步都给可见反馈。页面把这三步替用户串起来。
+pages\push_settings_page.dart:176||    // 首次开启：用户还没动过筛选口径（与服务端 `defaults` 逐项相等）时顺手复制全站规则。
+pages\push_settings_page.dart:177||    // 出厂默认只有「直接白嫖」一种形态，不复制的话一开开关反而比网页少收。
+pages\push_settings_page.dart:178||    // 已经调过阈值的人不替他覆盖 —— 那是他自己的规则，要覆盖有「复制全站规则」按钮。
+pages\push_settings_page.dart:183||      // 原通道正在推的时候切走会立刻停掉它，必须先让用户点头；取消则开关回弹、不发请求
+pages\push_settings_page.dart:190||      // 兜底：通道被别处改过之类的竞态，服务端会回 channel_locked。
+pages\push_settings_page.dart:191||      // 这时替用户把「关 → 切 → 再开」做完，而不是把错误原文丢给他自己悟。
+pages\push_settings_page.dart:196||      _reportFailure('开启失败');
+pages\push_settings_page.dart:202||    showMessage(context, '已开启提醒');
+pages\push_settings_page.dart:205||  /// 关 → 切到 app。两步都必须成功；任一步失败就停在那一步并显示服务端原文。
+pages\push_settings_page.dart:210||        _reportFailure('暂停推送失败');
+pages\push_settings_page.dart:213||      if (mounted) showMessage(context, '已暂停推送');
+pages\push_settings_page.dart:217||      _reportFailure('切换通道失败');
+pages\push_settings_page.dart:220||    if (mounted) showMessage(context, '已切到 App 通知');
+pages\push_settings_page.dart:224||  /// 非 app → app 的二次确认：换通道会立刻改变投递去向，不能只是「顺手」发生。
+pages\push_settings_page.dart:230||        title: const Text('切到 App 通知？'),
+pages\push_settings_page.dart:231||        content: Text('开启 App 提醒需要把推送通道从 $from 切到 App，切换后 $from 不再推送。继续？'),
+pages\push_settings_page.dart:233||          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('取消')),
+pages\push_settings_page.dart:234||          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('继续')),
+pages\push_settings_page.dart:241||    // 先停本机：常驻通知与长连接立刻消失
+pages\push_settings_page.dart:243||    // 只对 app 通道写 enabled:false —— 别的通道不归这个页面管，更不能顺手改通道
+pages\push_settings_page.dart:256||        return 'App 通知';
+pages\push_settings_page.dart:276||      // 空数组在服务端是「不限（全部形态）」——默认只要 free 的人手滑取消最后一个，
+pages\push_settings_page.dart:277||      // 就会静默变成「连需付费/推广都推」。所以这里先拦一下：要「不限」得明确表达。
+pages\push_settings_page.dart:278||      showMessage(context, '至少保留一种形态（一个都不勾在服务端等于「不限」）');
+pages\push_settings_page.dart:302||    // 空数组在服务端是「不限」，所以「全不选」不等于「一条都不推」
+pages\push_settings_page.dart:332||      showMessage(context, '先登录再配置推送');
+pages\push_settings_page.dart:335||    // 只发 copyFromGlobal：复制规则与通道无关，**绝不能**顺手带 deliverVia ——
+pages\push_settings_page.dart:336||    // 那就成了「开着推送切通道」，服务端会直接回 channel_locked（Telegram 用户会突然停推）。
+pages\push_settings_page.dart:340||      showMessage(context, '服务端没有执行复制，设置未改动');
+pages\push_settings_page.dart:345||      '已复制全站规则：用当前全站规则覆盖了我的设置（可反复执行）。\n'
+pages\push_settings_page.dart:346||      '这是拷贝，不是跟随：全站以后改了不会自动同步。',
+pages\push_settings_page.dart:367||      appBar: AppBar(title: const Text('新条目提醒')),
+pages\push_settings_page.dart:411||                child: Text('新条目提醒', style: AppType.rowLabel.copyWith(color: colors.ink950)),
+pages\push_settings_page.dart:420||            '保持一条后台连接；有新条目时发系统通知，点通知直接打开条目。',
+pages\push_settings_page.dart:424||          // 通道必须可见：换通道会立刻改变投递去向，不能靠猜
+pages\push_settings_page.dart:427||              Text('当前通道', style: AppType.micro.copyWith(color: colors.ink400)),
+pages\push_settings_page.dart:438||          // 离线不补发：必须在界面上让用户看见，否则「关了 App 怎么没收到」会反复出现
+pages\push_settings_page.dart:439||          _note(colors, '关着 App 期间产生的条目不补推：连接只在本进程里，离线时命中的条目不会在下次打开时补发。'),
+pages\push_settings_page.dart:440||          _note(colors, '系统通知可以单独静音（系统设置里关掉「新条目提醒」通道）；进程被杀期间收不到，国产 ROM 要加电池白名单。'),
+pages\push_settings_page.dart:458||                Text('先登录再配置推送', style: AppType.bodyStrong.copyWith(color: colors.ink950)),
+pages\push_settings_page.dart:461||                  '形态、分类和最低分会存到账号上，换设备也在。',
+pages\push_settings_page.dart:478||          Text('推送设置加载失败', style: AppType.bodyStrong.copyWith(color: colors.alert)),
+pages\push_settings_page.dart:482||          OutlinedButton(onPressed: () => unawaited(_load()), child: const Text('重试')),
+pages\push_settings_page.dart:491||    // 还没拿到服务端设置（未登录 / 加载中）时不能显示「不限」：那时我们并不知道用户的配置，
+pages\push_settings_page.dart:492||    // 和分类一样用「已选 — / N」，不然会凭空宣称「你是不限」。
+pages\push_settings_page.dart:496||      title: '形态',
+pages\push_settings_page.dart:497||      // [] 在服务端是「不限」，不是「一个都不推」：必须显式这么写，
+pages\push_settings_page.dart:498||      // 否则用户看到「一个都没勾」会点一下反而把范围从「全部」收窄成单选。
+pages\push_settings_page.dart:501||            ? '已选 — / $total'
+pages\push_settings_page.dart:503||                ? '不限（全部形态）'
+pages\push_settings_page.dart:504||                : '已选 ${_obtainModes.length} / $total',
+pages\push_settings_page.dart:508||          ? '一个都不勾 = 不限（全部形态），不是「一条都不推」。'
+pages\push_settings_page.dart:509||          : '只推勾上的形态；取消最后一个会先拦一下，避免手滑变成「什么都推」。',
+pages\push_settings_page.dart:532||        ? '已选 — / $total'
+pages\push_settings_page.dart:534||            ? '已选 0 / $total（不限）'
+pages\push_settings_page.dart:535||            : '已选 $selectedCount / $total';
+pages\push_settings_page.dart:539||      title: '分类',
+pages\push_settings_page.dart:552||            child: const Text('全选'),
+pages\push_settings_page.dart:561||            child: const Text('全不选'),
+pages\push_settings_page.dart:565||      caption: '一个都不选 = 不限分类（不是一条都不推）；全站以后新加的分类要自己勾上。',
+pages\push_settings_page.dart:567||          ? Text('词表还没加载出来，稍后重试。', style: AppType.meta.copyWith(color: colors.ink400))
+pages\push_settings_page.dart:587||      title: '最低分',
+pages\push_settings_page.dart:589||        _settings == null ? '—' : '$_instantScore 分',
+pages\push_settings_page.dart:592||      caption: '低于这个分不即时提醒。',
+pages\push_settings_page.dart:627||                label: const Text('试算'),
+pages\push_settings_page.dart:635||                label: const Text('复制全站规则'),
+pages\push_settings_page.dart:642||          '复制：用当前全站规则覆盖我的设置（可反复执行）。这是拷贝，不是跟随 —— 全站以后改了不会自动同步。',
+pages\push_settings_page.dart:649||  /// 试算卡片。
+pages\push_settings_page.dart:651||  /// 标题把「即时」和「攒批」**分开写**，不合成一个总数：合成「共 13 条」会被读成
+pages\push_settings_page.dart:652||  /// 「马上会收到 13 条」，而攒批要等 `batchIntervalMin` 才会发出去，分开写才不骗人。
+pages\push_settings_page.dart:653||  /// 也不要用 `matched` 当标题 —— 那是「通过规则筛选」的条数，不随最低分变
+pages\push_settings_page.dart:654||  /// （服务端 `decide` 在它之后才跑），拿它当标题会让用户拖完滑块以为试算坏了。
+pages\push_settings_page.dart:656||  /// `batchIntervalMin === 0` 表示**攒批功能关着**，不是「这批没命中」，
+pages\push_settings_page.dart:657||  /// 所以那种情况写「攒批已关闭」，绝不能写「攒批 0 条」。
+pages\push_settings_page.dart:664||            ? '即时 ${preview.instantTotal} 条 · 攒批已关闭'
+pages\push_settings_page.dart:665||            : '即时 ${preview.instantTotal} 条 · 攒批 ${preview.batchTotal} 条';
+pages\push_settings_page.dart:675||              '通过筛选 ${preview.matched} / 扫描 ${preview.scanned} 条',
+pages\push_settings_page.dart:680||              '口径：按规则命中算，不等于一定推送 —— 实际还受每小时频控、免打扰时段、攒批与去重影响；'
+pages\push_settings_page.dart:681||              '限时/兑换码类条目先经过获取方式判定，不受最低分影响。',
+pages\push_settings_page.dart:686||              _previewError ?? '试算失败',
+pages\push_settings_page.dart:694||  /// 设置项卡片：标题 + 右侧附属控件 + 一句话说明 + 内容。静态面板零阴影，靠 1px 线分块。
+pages\push_settings_page.dart:736||  /// 多选项 chip：选中态用 accentSoft 底，未选中用 surfaceSubtle；不画阴影、不加勾选图标，
+pages\push_settings_page.dart:737||  /// 靠底色与描边区分（和列表/筛选面板同一套语言）。
+widgets\error_view.dart:5||/// 错误态：把接口返回 / 抛出的原文原样显示，并给重试与改地址两个出口。
+widgets\error_view.dart:7||/// 这里刻意不做「加载失败，请稍后重试」这种兜底文案——
+widgets\error_view.dart:8||/// 排查时看不出到底是连不上、404 还是响应不是 JSON，只能靠抓包。
+widgets\error_view.dart:40||          '下面是接口返回 / 抛出的原文，未做任何包装。',
+widgets\error_view.dart:45||        // 原文不截断：这段文本的唯一用途就是把根因（连不上 / 401 / 不是 JSON）交给人看。
+widgets\error_view.dart:64||                child: const Text('重试'),
+widgets\error_view.dart:69||                child: const Text('修改接口地址'),
+widgets\error_view.dart:79||/// 改接口地址的弹窗。
+widgets\error_view.dart:81||/// controller 由它自己持有：如果在 `showDialog` 返回后立刻 dispose，
+widgets\error_view.dart:82||/// 关闭动画还在用这个 controller，会触发 `_dependents.isEmpty` 断言红屏。
+widgets\error_view.dart:120||      title: const Text('接口地址'),
+widgets\error_view.dart:131||              labelText: '服务地址',
+widgets\error_view.dart:138||            '模拟器用 10.0.2.2 访问宿主机的 127.0.0.1；真机填内网 IP。\n换地址会退出当前登录（不同站点的会话不通用）。',
+widgets\error_view.dart:144||        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('取消')),
+widgets\error_view.dart:145||        FilledButton(onPressed: _submit, child: const Text('保存并重载')),
+widgets\feed_skeleton.dart:7||/// 首屏骨架：5 行占位，1.2s 呼吸一次。
+widgets\feed_skeleton.dart:9||/// 自己写而不是引包：整块只有三根灰条 + 一个缩略图方块，
+widgets\feed_skeleton.dart:10||/// 而 spinner 会让人以为「卡住了」，骨架至少说明"马上就来"。
+widgets\feed_skeleton.dart:27||    // 600ms 翻转一次 → 一个呼吸周期 1.2s。
+widgets\item_thumb.dart:5||/// 列表行的缩略图槽：**固定 48×48、圆角 8**。
+widgets\item_thumb.dart:7||/// 有图 / 无图 / 加载失败三种状态盒子尺寸、圆角完全一致，行高不随有没有图变化，
+widgets\item_thumb.dart:8||/// 标题与元信息始终从「16 + 48 + 12」起。无图不是留白，而是按类别画一个单色符号；
+widgets\item_thumb.dart:9||/// 加载失败直接复用同一个 [CategoryGlyph]，不做两级降级，也不会出现「左边一个洞」。
+widgets\item_thumb.dart:13||  /// 槽位边长（设计稿 44–48 区间的上限，别再大）。
+widgets\item_thumb.dart:34||                // 统一裁切锚点，避免有种图看着像被压扁 / 带白边。
+widgets\item_thumb.dart:36||                // 加载中先铺同一块类别符号：否则慢图 / 死链在首帧前后是一个空洞，
+widgets\item_thumb.dart:37||                // 正是「有些有图有些没图很丑」的来源之一。
+widgets\item_thumb.dart:47||/// 无图（或图挂了）时占位用的类别符号：淡底 + 单色线性图标。
+widgets\item_thumb.dart:66||        // 深色下 ink400 偏暗，用 ink500 才看得出来。
+widgets\item_thumb.dart:73||/// 类别 → 单色图标。key 取自线上 `/api/taxonomy` 的 `category`，不是中文名。
+widgets\item_thumb.dart:95||  // 内容与学习这一组（pan / course / edu）各自要有专属符号，否则整组落到兜底撞车。
+widgets\item_thumb.dart:104||/// 兜底符号：`category` 为空或没收录时用它。
+widgets\item_thumb.dart:107||/// `category` 可能是 null / 空串（服务端没给），这里一律走兜底，不抛。
+widgets\item_thumb.dart:108||/// 没收录的 category 再按 `kind` 试一次，最后才是通用符号。
+widgets\item_tile.dart:8||/// 标题与元信息共用的左侧缩进槽：状态点 6 + 间距 8 = 14。
+widgets\item_tile.dart:10||/// 标题行的点占这个槽（已读时点透明、槽位保留），元信息行整体再缩进同样宽度，
+widgets\item_tile.dart:11||/// 这样「标题首字 / 元信息首字 / 语义徽标」的左边缘落在同一条竖线上。
+widgets\item_tile.dart:14||/// 语义徽标的固定槽宽：「有条件」约 45，留 3dp 余量不让它撑破。
+widgets\item_tile.dart:17||/// 量宽与真实排版之间的安全余量（见 `_metaRow`）。
+widgets\item_tile.dart:20||/// 列表里的一行。
+widgets\item_tile.dart:22||/// 信息密度按「标题两行 + 一行元信息」控制：未读用标题字重 + 左侧小圆点，
+widgets\item_tile.dart:23||/// 收藏星与时间在右侧，语义徽标（免费 / 有条件）只占一个，不再堆四色药丸。
+widgets\item_tile.dart:43||  /// 最后一行不画分隔线（分隔线左缩进 16，右到屏幕边缘）。
+widgets\item_tile.dart:50||    // 徽标列固定 48 宽（「有条件」约 45），跨行左边缘成一条竖线；
+widgets\item_tile.dart:51||    // 没有徽标的行也留空槽，时间才能一直右对齐在同一条线上。
+widgets\item_tile.dart:63||                // 缩略图槽位恒定：有图 / 无图 / 加载失败都是 48×48 圆角 8，
+widgets\item_tile.dart:64||                // 行高和文字起始位置不随「这条有没有配图」变化。
+widgets\item_tile.dart:99||        // 圆点与标题首行垂直居中：行高 21 - 点 6 ≈ 8。
+widgets\item_tile.dart:116||            item.title.isEmpty ? '(无标题)' : item.title,
+widgets\item_tile.dart:128||  /// 元信息行：来源 · 分类 · 形态（放不下时按 形态 → 分类 → 来源 的顺序整段丢），
+widgets\item_tile.dart:129||  /// 右侧语义徽标与相对时间。丢段而不是截断，是为了不出现「来源 · 分类 · …」这种
+widgets\item_tile.dart:130||  /// 挂在分隔符上的省略号 —— 读起来像界面坏了。
+widgets\item_tile.dart:139||        // 徽标槽宽随系统字号缩放（`_badgeSlot` 是 1.0× 的度量）：写死 48 时
+widgets\item_tile.dart:140||        // 1.3× 的「有条件」只分到 48 宽，会折成两行把整行顶高。
+widgets\item_tile.dart:141||        // 实际宽度取「缩放后的槽宽」和「文字实际宽度 + 内边距」的较大者，
+widgets\item_tile.dart:142||        // 元信息据此让位，既不会压字也不会溢出。
+widgets\item_tile.dart:148||        // 留 8 的余量：TextPainter 量到的宽度和 Text 真正排版会差一两个像素，
+widgets\item_tile.dart:149||        // 不留余量时「刚放得下」的那一段仍会被 Text 自己的省略号切断，
+widgets\item_tile.dart:150||        // 于是又冒出「来源 · …」——多丢一段比断在分隔符后面强。
+widgets\item_tile.dart:160||              // 下限是缩放后的槽宽，字号变大时徽标自然变宽而不是折行。
+widgets\item_tile.dart:174||  /// 从最完整的串开始逐段试，直到连「时间 + 徽标 + 间距」一起放得下。
+widgets\item_tile.dart:175||  /// 段序是 [来源, 分类, 形态, 来源数]，所以丢弃顺序自然是 来源数 → 形态 → 分类 → 只剩来源；
+widgets\item_tile.dart:176||  /// 只剩来源还放不下时不再补分隔符，交给 Text 自己省略。
+widgets\item_tile.dart:182||      if (item.dupCount > 1) '${item.dupCount} 个来源',
+widgets\item_tile.dart:201||  /// 星标热区 44×44（图标 24），和列表行左内边距一起保证「手指够得着」。
+widgets\item_tile.dart:207||        message: item.starred ? '取消收藏' : '收藏',
+widgets\item_tile.dart:214||            // 星标是本行唯一的操作按钮：ink300 在白底只有 1.47:1（深色 2.32:1），
+widgets\item_tile.dart:215||            // 达不到非文字控件 3:1 的下限；ink400 是 5.09 / 6.20，仍未收藏态但看得见。
+widgets\item_tile.dart:223||  /// 语义徽标最多一个：免费 > 有条件 > 抽奖。
+widgets\item_tile.dart:225||  /// 「免费」是主语义，沿用 dealSoft；「有条件 / 抽奖」只是限定条件，
+widgets\item_tile.dart:226||  /// 浅色用 8% 同色底（实底会比标题还抢眼），深色沿用 tokens 里的 14% 值。
+widgets\item_tile.dart:228||    if (item.isFree) return _BadgeSpec('免费', colors.deal, colors.dealSoft);
+widgets\item_tile.dart:233||      'conditional' => _BadgeSpec('有条件', colors.code, soft),
+widgets\item_tile.dart:234||      'lottery' => _BadgeSpec('抽奖', colors.code, soft),
+widgets\item_tile.dart:240||    // padding 6/2 是组件内部度量（和 6px 状态点一样），不占间距刻度。
+widgets\item_tile.dart:241||    // 文字锁单行：字号放大时让徽标变宽，绝不折行把列表行顶高。
+widgets\item_tile.dart:264||/// 内容形态的中文名。词表在 /api/taxonomy 里，这里只做兜底（taxonomy 拿不到时视图仍可用）。

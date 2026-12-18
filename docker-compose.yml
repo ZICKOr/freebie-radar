@@ -1,0 +1,57 @@
+services:
+  radar:
+    build: .
+    # 默认用 Docker Hub 官方镜像；改 .env 的 RADAR_IMAGE 可固定到 v1.1.0 或某个 git 短 SHA。
+    # 需要从源码构建时执行 docker compose up -d --build，构建产物同样打这个标签。
+    image: ${RADAR_IMAGE:-zichuanlan/freebie-radar:latest}
+    restart: unless-stopped
+    mem_limit: 256m
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-8788}:8788"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      PORT: "8788"
+      HOST: "0.0.0.0"
+      DATABASE_PATH: /data/radar.db
+      TZ: ${TZ:-Asia/Shanghai}
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8788/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      # 启动期要跑完迁移 + 聚类缓存预热（预热在 listen 之前同步跑完，2 核 VPS 约 1.4s），
+      # 从 docker run 到第一次 200 生产实测 8–9s。原来 10s 只剩一口气：迁移慢一点或盘 IO 抖一下
+      # 就会被判 unhealthy，看门狗接着重启 —— 正是要修的那条故障链。只放宽启动期，运行期判据不变。
+      start_period: 30s
+
+  # 可选：采集 linux.do 等带 Cloudflare 护盾的站点时可一起启动：
+  # docker compose --profile cf up -d --build
+  # 并在 .env 设置 FLARESOLVERR_URL=http://flaresolverr:8191
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    profiles: ["cf"]
+    restart: unless-stopped
+    # 400m 跑 Managed Challenge 会让 chromium tab crashed，FlareSolverr 随即无限重试，
+    # 堆出僵尸进程把磁盘 IO 打满。实测 1.5G 稳定，稳定态常驻约 600MB。
+    mem_limit: 1280m
+    environment:
+      LOG_LEVEL: info
+      TZ: ${TZ:-Asia/Shanghai}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
